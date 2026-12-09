@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#030505" />
+  <title>Сквозь туман. Интерактивный путь через кризис</title>
+
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Сквозь туман. Интерактивный путь через кризис" />
+  <meta property="og:description" content="Психологический интерактивный тренажёр-новелла. 5 витков проживания кризиса, телесные практики и личный Путевой лист." />
+  <meta property="og:image" content="img/og_cover.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="img/og_cover.jpg" />
+
+  <script>
+    (function() {
+      var isTg = Boolean(window.TelegramWebviewProxy) ||
+        (window.location.hash && window.location.hash.indexOf('tgWebAppData') !== -1) ||
+        (window.location.search && window.location.search.indexOf('tgWebAppPlatform') !== -1);
+      if (isTg) {
+        var s = document.createElement('script');
+        s.src = 'https://telegram.org';
+        s.async = true;
+        document.head.appendChild(s);
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="preloader" class="preloader">
+    <div class="preloader-ring"></div>
+    <div class="preloader-title">СКВОЗЬ ТУМАН</div>
+    <div class="preloader-sub">Настраиваем пространство...</div>
+  </div>
+
+  <div id="bg-stage" class="bg-stage">
+    <div id="bg-image" class="bg-image"></div>
+  </div>
+
+  <div class="ambient-fog"></div>
+  <div id="hazard" class="hazard-overlay"></div>
+  <div id="frost" class="frost-overlay"></div>
+  <div id="fx-layer" class="fx-layer"></div>
+
+  <canvas id="wipe-canvas" class="wipe-canvas"></canvas>
+  <div id="wipe-hint" class="wipe-hint">
+    Проведи пальцем по запотевшему стеклу, чтобы протереть его и впустить свет рассвета...
+  </div>
+
+  <main class="app-container">
+    <header class="dashboard">
+      <div class="chapter-label">
+        <span id="chapter-title">СКВОЗЬ ТУМАН</span>
+        <div class="header-controls">
+          <span id="restart-btn" role="button" tabindex="0">↺ Заново</span>
+          <span id="sound-toggle" role="button" tabindex="0">Звук: ВКЛ</span>
+        </div>
+      </div>
+
+      <div class="bars">
+        <div class="bar-group">
+          <label for="clamp-bar">
+            <span>Зажим</span>
+            <span id="clamp-val">50%</span>
+          </label>
+          <div class="bar-track">
+            <div id="clamp-bar" class="bar-fill"></div>
+          </div>
+        </div>
+
+        <div class="bar-group">
+          <label for="resource-bar">
+            <span>Ресурс</span>
+            <span id="resource-val">10%</span>
+          </label>
+          <div class="bar-track">
+            <div id="resource-bar" class="bar-fill"></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="story-box">
+      <div id="story-text" class="story-text"></div>
+      <div id="choices" class="choices"></div>
+    </section>
+  </main>
+
+  <audio id="bg-audio-a" preload="none" playsinline></audio>
+  <audio id="bg-audio-b" preload="none" playsinline></audio>
+
+  <script src="scenes.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
