@@ -30,7 +30,7 @@ function lockTransitionBriefly(ms) {
   isTransitionLocked = true;
   setTimeout(function() {
     isTransitionLocked = false;
-  }, ms || 450);
+  }, ms || 420);
 }
 
 function hidePreloader() {
@@ -40,10 +40,25 @@ function hidePreloader() {
   }
 }
 
+function getTelegramWebApp() {
+  try {
+    if (
+      typeof window !== 'undefined' &&
+      window.Telegram &&
+      window.Telegram.WebApp &&
+      typeof window.Telegram.WebApp.initData === 'string' &&
+      window.Telegram.WebApp.initData.length > 0
+    ) {
+      return window.Telegram.WebApp;
+    }
+  } catch (e) {}
+  return null;
+}
+
 function initTelegramApp() {
   try {
-    if (window.Telegram && window.Telegram.WebApp) {
-      const tg = window.Telegram.WebApp;
+    const tg = getTelegramWebApp();
+    if (tg) {
       tg.ready();
       tg.expand();
       if (typeof tg.enableClosingConfirmation === 'function') {
@@ -57,13 +72,15 @@ function initTelegramApp() {
 }
 
 function initAudioContext() {
-  if (!audioCtx) {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (AudioContext) audioCtx = new AudioContext();
-  }
-  if (audioCtx && audioCtx.state === 'suspended') {
-    audioCtx.resume().catch(function() {});
-  }
+  try {
+    if (!audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (AudioContext) audioCtx = new AudioContext();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(function() {});
+    }
+  } catch (e) {}
   if (pendingBgTrack && soundEnabled) {
     const trackToStart = pendingBgTrack;
     pendingBgTrack = '';
@@ -74,29 +91,21 @@ function initAudioContext() {
 document.addEventListener('pointerdown', initAudioContext);
 document.addEventListener('click', initAudioContext);
 
-function preloadAudioSrc(src) {
-  if (!src || typeof src !== 'string') return;
-  if (!src.endsWith('.mp3') && !src.endsWith('.wav') && !src.endsWith('.ogg')) return;
-  if (Object.prototype.hasOwnProperty.call(preloadedAudio, src)) return;
-  try {
-    const a = new Audio();
-    a.preload = 'none';
-    a.src = src;
-    preloadedAudio[src] = a;
-  } catch (e) {}
-}
-
 function getCachedOrNewAudio(src) {
   if (Object.prototype.hasOwnProperty.call(preloadedAudio, src)) {
     const cached = preloadedAudio[src];
     try {
       cached.pause();
       cached.currentTime = 0;
+      cached.onended = null;
+      cached.onerror = null;
+      cached.onstalled = null;
+      cached.onloadedmetadata = null;
       return cached;
     } catch (e) {}
   }
   const fresh = new Audio(src);
-  fresh.preload = 'none';
+  fresh.preload = 'metadata';
   preloadedAudio[src] = fresh;
   return fresh;
 }
@@ -110,7 +119,7 @@ function getInactiveBgAudio() {
 }
 
 function getTargetVolumeForTrack() {
-  return 0.26;
+  return 0.34;
 }
 
 function resetAudioSlotCleanly(el) {
@@ -148,9 +157,9 @@ function attachSeamlessLoopWatcher(audioEl, src) {
     const dur = audioEl.duration;
     if (dur && isFinite(dur) && dur > 6) {
       const remaining = dur - audioEl.currentTime;
-      if (remaining <= 4.5) {
+      if (remaining <= 4.2) {
         audioEl.dataset.loopTriggered = '1';
-        playBgMusic(src, 4200, true);
+        playBgMusic(src, 3800, true);
       }
     }
   };
@@ -170,7 +179,7 @@ function fadeOutAllBgMusic(durationMs) {
     crossfadeTimer = null;
   }
   clearBgLoopWatchers();
-  const dur = durationMs || 3600;
+  const dur = durationMs || 2800;
   const audioA = document.getElementById('bg-audio-a');
   const audioB = document.getElementById('bg-audio-b');
   const startVolA = audioA && !audioA.paused ? audioA.volume : 0;
@@ -231,7 +240,7 @@ function playBgMusic(src, customDurationMs, forceRestartLoop) {
   incomingEl.src = src;
   incomingEl.loop = false;
   incomingEl.currentTime = 0;
-  incomingEl.volume = 0.004;
+  incomingEl.volume = 0.01;
 
   attachSeamlessLoopWatcher(incomingEl, src);
 
@@ -243,8 +252,8 @@ function playBgMusic(src, customDurationMs, forceRestartLoop) {
   }
 
   const targetVol = getTargetVolumeForTrack();
-  const durationMs = customDurationMs || 2800;
-  const stepMs = 45;
+  const durationMs = customDurationMs || 2400;
+  const stepMs = 40;
   const steps = Math.max(1, Math.floor(durationMs / stepMs));
   const outStartVol = outgoingEl && !outgoingEl.paused ? outgoingEl.volume : 0;
   let step = 0;
@@ -274,7 +283,7 @@ function duckBgMusic(isDucked) {
   const bg = getActiveBgAudio();
   if (!bg || !soundEnabled || crossfadeTimer) return;
   const baseVol = getTargetVolumeForTrack();
-  bg.volume = isDucked ? baseVol * 0.25 : baseVol;
+  bg.volume = isDucked ? baseVol * 0.22 : baseVol;
 }
 
 function startLoopSfx(src) {
@@ -287,9 +296,9 @@ function startLoopSfx(src) {
     activeLoopSfx = audio;
     audio.play().catch(function() {});
 
-    const targetVol = src.toLowerCase().includes('chirik') ? 0.26 : 0.30;
+    const targetVol = src.toLowerCase().includes('chirik') ? 0.26 : 0.28;
     let step = 0;
-    const steps = 20;
+    const steps = 18;
     if (loopSfxFadeTimer) clearInterval(loopSfxFadeTimer);
     loopSfxFadeTimer = setInterval(function() {
       step++;
@@ -303,7 +312,7 @@ function startLoopSfx(src) {
         clearInterval(loopSfxFadeTimer);
         loopSfxFadeTimer = null;
       }
-    }, 55);
+    }, 50);
   } catch (e) {}
 }
 
@@ -353,8 +362,8 @@ function fadeOutOneShotSfx(durationMs) {
   }
   if (!activeOneShotSfx) return;
   const audio = activeOneShotSfx;
-  const dur = durationMs || 700;
-  const stepMs = 50;
+  const dur = durationMs || 600;
+  const stepMs = 45;
   const steps = Math.max(1, Math.floor(dur / stepMs));
   const startVol = audio.volume;
   let step = 0;
@@ -401,29 +410,31 @@ function stopHoldAudio() {
   activeHoldAudio = null;
 }
 
-function playSfx(pathOrArray, onCompleteCallback) {
+function playSfx(pathOrArray, onCompleteCallback, onDurationKnown) {
   if (!pathOrArray) {
     if (typeof onCompleteCallback === 'function') onCompleteCallback();
     return;
   }
 
   if (!soundEnabled) {
-    if (typeof onCompleteCallback === 'function') {
-      safeTimeout(onCompleteCallback, 2500);
-    }
+    if (typeof onCompleteCallback === 'function') onCompleteCallback();
     return;
   }
 
   if (Array.isArray(pathOrArray)) {
-    pathOrArray.forEach(function(item, idx) {
-      if (idx === 0) {
-        playSfx(item);
-      } else {
-        safeTimeout(function() {
-          playSfx(item);
-        }, idx * 750);
+    const queue = pathOrArray.slice();
+    const playNextInQueue = function(index) {
+      if (index >= queue.length) {
+        if (typeof onCompleteCallback === 'function') onCompleteCallback();
+        return;
       }
-    });
+      playSfx(queue[index], function() {
+        safeTimeout(function() {
+          playNextInQueue(index + 1);
+        }, 120);
+      });
+    };
+    playNextInQueue(0);
     return;
   }
 
@@ -471,10 +482,25 @@ function playSfx(pathOrArray, onCompleteCallback) {
         name.includes('stone_hit') ||
         name.includes('car_signal_beep_horn');
 
-      const sfxAudio = getCachedOrNewAudio(pathOrArray);
+      const sfxAudio = new Audio(pathOrArray);
+      sfxAudio.preload = 'auto';
       sfxAudio.loop = false;
       sfxAudio.volume = isFullLevelSfx ? 0.85 : (isSharpMechanicSfx ? 0.42 : 0.55);
       activeOneShotSfx = sfxAudio;
+
+      let durationReported = false;
+      const reportDuration = function() {
+        if (durationReported) return;
+        if (sfxAudio.duration && isFinite(sfxAudio.duration) && sfxAudio.duration > 0) {
+          durationReported = true;
+          if (typeof onDurationKnown === 'function') {
+            onDurationKnown(sfxAudio.duration * 1000);
+          }
+        }
+      };
+
+      sfxAudio.onloadedmetadata = reportDuration;
+      sfxAudio.ondurationchange = reportDuration;
 
       let finished = false;
       const finishHandler = function() {
@@ -490,8 +516,8 @@ function playSfx(pathOrArray, onCompleteCallback) {
       sfxAudio.onstalled = finishHandler;
 
       const playPromise = sfxAudio.play();
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch(function() {
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise.then(reportDuration).catch(function() {
           finishHandler();
         });
       }
@@ -928,19 +954,19 @@ function formatText(rawText) {
   const isMale = gameState.gender === 'male';
   let guard = 0;
 
-  while (text.indexOf('{{') !== -1 && guard < 50) {
+  while (text.indexOf('{{') !== -1 && guard < 60) {
     guard++;
-    const startIdx = text.indexOf('{{');
+    const startIdx = text.lastIndexOf('{{');
     const endIdx = text.indexOf('}}', startIdx);
     if (endIdx === -1) break;
     const inside = text.slice(startIdx + 2, endIdx);
     const parts = inside.split('|');
     let replacement = inside;
 
-    if (parts.at(0) === 'GOAL_CASE' && parts.length >= 4) {
-      const dreamText = parts.at(1);
-      const rescuerText = parts.at(2);
-      const escapeText = parts.at(3);
+    if (parts[0] === 'GOAL_CASE' && parts.length >= 4) {
+      const dreamText = parts[1];
+      const rescuerText = parts[2];
+      const escapeText = parts[3];
       if (gameState.goalType === 'rescuer') {
         replacement = rescuerText;
       } else if (gameState.goalType === 'escape') {
@@ -949,8 +975,8 @@ function formatText(rawText) {
         replacement = dreamText;
       }
     } else if (parts.length >= 2) {
-      const femaleWord = parts.shift();
-      const maleWord = parts.shift();
+      const femaleWord = parts[0];
+      const maleWord = parts[1];
       replacement = isMale ? maleWord : femaleWord;
     }
 
@@ -972,8 +998,8 @@ function addJournalEntry(question, answer, journalId) {
     return (journalId && item.id === journalId) || item.question === cleanQ;
   });
   if (existingIndex >= 0) {
-    gameState.journal.at(existingIndex).question = cleanQ;
-    gameState.journal.at(existingIndex).answer = cleanA;
+    gameState.journal[existingIndex].question = cleanQ;
+    gameState.journal[existingIndex].answer = cleanA;
   } else {
     gameState.journal.push({ id: journalId || '', question: cleanQ, answer: cleanA });
   }
@@ -1091,7 +1117,6 @@ function setBackgroundImage(imgSrc, onReady) {
   };
   tester.src = imgSrc;
 }
-
 function applySceneEffect(effectName) {
   if (!effectName) return;
   const frost = document.getElementById('frost');
@@ -1282,7 +1307,7 @@ function goToScene(sceneId, onSceneReady) {
     if (typeof onSceneReady === 'function') onSceneReady();
     return;
   }
-  lockTransitionBriefly(450);
+  lockTransitionBriefly(420);
   clearAllTimers();
   fadeOutOneShotSfx(300);
   restoreSceneVisualState(sceneId);
@@ -1302,22 +1327,23 @@ function goToScene(sceneId, onSceneReady) {
   const chapterEl = document.getElementById('chapter-title');
   if (chapterEl) chapterEl.textContent = formatText(scene.chapter || '');
   if (scene.fadeOutMusic) {
-    fadeOutAllBgMusic(3400);
+    fadeOutAllBgMusic(2800);
   } else if (scene.sound) {
-    playBgMusic(scene.sound, scene.soundFadeInMs || 2400);
+    playBgMusic(scene.sound, scene.soundFadeInMs || 2200);
   }
   if (scene.loopSfx) startLoopSfx(scene.loopSfx);
-  if (scene.stopLoopSfx) stopLoopSfx(3200);
+  if (scene.stopLoopSfx) stopLoopSfx(2600);
   if (scene.sfx) playSfx(scene.sfx);
   if (scene.effect) applySceneEffect(scene.effect);
   if (scene.fadeBgOut) {
-    setBackgroundImage('', onSceneReady);
+    setBackgroundImage('');
   } else if (scene.img !== undefined) {
-    setBackgroundImage(scene.img, onSceneReady);
-  } else if (typeof onSceneReady === 'function') {
-    onSceneReady();
+    setBackgroundImage(scene.img);
   }
   renderCurrentStep();
+  if (typeof onSceneReady === 'function') {
+    onSceneReady();
+  }
 }
 
 function createTextChunk(rawText, isAuthorBox, authorPromptText, hasSoundCheck) {
@@ -1360,9 +1386,11 @@ function createTextChunk(rawText, isAuthorBox, authorPromptText, hasSoundCheck) 
   }
   return card;
 }
+
 function getDelayDuration(delayProp) {
+  if (!soundEnabled) return 0;
   if (typeof delayProp === 'number' && delayProp > 0) {
-    return soundEnabled ? delayProp : Math.min(delayProp, 2500);
+    return delayProp;
   }
   if (delayProp === true) return 4000;
   return 0;
@@ -1456,7 +1484,7 @@ function renderDisclaimerSlider(scene, textContainer, choicesContainer) {
   let confirmActivated = false;
   const updateSlide = function(newIdx) {
     slideIdx = Math.max(0, Math.min(slides.length - 1, newIdx));
-    const current = slides.at(slideIdx);
+    const current = slides[slideIdx];
     titleEl.textContent = current.title;
     countEl.textContent = (slideIdx + 1) + ' / ' + slides.length;
     bodyEl.textContent = current.text;
@@ -1499,16 +1527,16 @@ function renderCurrentStep() {
   }
 
   if (Array.isArray(scene.steps) && scene.steps.length > 0) {
-    const step = scene.steps.at(currentStepIndex) || {};
+    const step = scene.steps[currentStepIndex] || {};
     if (step.img !== undefined) setBackgroundImage(step.img);
     if (step.fadeOutMusic) {
-      fadeOutAllBgMusic(3400);
+      fadeOutAllBgMusic(2800);
     } else if (step.sound) {
-      playBgMusic(step.sound, step.soundFadeInMs || 2400);
+      playBgMusic(step.sound, step.soundFadeInMs || 2200);
     }
-    if (step.fadeOutSfx) fadeOutOneShotSfx(900);
+    if (step.fadeOutSfx) fadeOutOneShotSfx(800);
     if (step.loopSfx) startLoopSfx(step.loopSfx);
-    if (step.stopLoopSfx) stopLoopSfx(3200);
+    if (step.stopLoopSfx) stopLoopSfx(2600);
     if (step.effect) applySceneEffect(step.effect);
 
     if (typeof step.setClamp === 'number' || typeof step.setResource === 'number') {
@@ -1527,7 +1555,7 @@ function renderCurrentStep() {
     const stepDelayMs = getDelayDuration(step.reflectiveDelay);
     const goNextStep = function() {
       if (isTransitionLocked) return;
-      lockTransitionBriefly(450);
+      lockTransitionBriefly(420);
       currentStepIndex++;
       renderCurrentStep();
     };
@@ -1553,8 +1581,12 @@ function renderCurrentStep() {
       choicesContainer.appendChild(nextBtn);
 
       if (step.waitForVoice && step.sfx) {
-        const fallbackMs = soundEnabled ? (step.reflectiveDelay || 6500) : 2500;
-        nextBtn.style.setProperty('--fill-duration', (fallbackMs / 1000) + 's');
+        if (!soundEnabled) {
+          playSfx(step.sfx);
+          return;
+        }
+        const initialMs = step.reflectiveDelay || 9000;
+        nextBtn.style.setProperty('--fill-duration', (initialMs / 1000) + 's');
         nextBtn.classList.add('btn-filling');
 
         let unlocked = false;
@@ -1564,11 +1596,23 @@ function renderCurrentStep() {
           nextBtn.classList.remove('btn-filling');
         };
 
-        const safetyTimer = safeTimeout(unlockBtn, fallbackMs);
-        playSfx(step.sfx, function() {
-          clearTimeout(safetyTimer);
-          unlockBtn();
-        });
+        let safetyTimer = safeTimeout(unlockBtn, initialMs + 2500);
+        playSfx(
+          step.sfx,
+          function() {
+            clearTimeout(safetyTimer);
+            unlockBtn();
+          },
+          function(realDurationMs) {
+            if (unlocked || !realDurationMs || realDurationMs <= 0) return;
+            clearTimeout(safetyTimer);
+            safetyTimer = safeTimeout(unlockBtn, realDurationMs + 1500);
+            nextBtn.classList.remove('btn-filling');
+            void nextBtn.offsetWidth;
+            nextBtn.style.setProperty('--fill-duration', (realDurationMs / 1000) + 's');
+            nextBtn.classList.add('btn-filling');
+          }
+        );
       } else {
         if (step.sfx) playSfx(step.sfx);
         applyButtonFillDelay(nextBtn, stepDelayMs);
@@ -1629,7 +1673,7 @@ function wrapParagraphs(htmlOrText) {
   const lines = htmlOrText.split('\n');
   const result = [];
   for (let i = 0; i < lines.length; i++) {
-    const line = lines.at(i).trim();
+    const line = lines[i].trim();
     if (line.length > 0) {
       result.push(openTag + line + closeTag);
     }
@@ -1646,12 +1690,12 @@ function showComingSoonToast(message) {
   document.body.appendChild(toast);
   safeTimeout(function() {
     toast.remove();
-  }, 4200);
+  }, 4500);
 }
 
 function openExternalUrl(url) {
   const fullUrl = url.startsWith('http') ? url : ['https:', '', url].join('/');
-  const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+  const tg = getTelegramWebApp();
   try {
     if (tg) {
       if (fullUrl.indexOf('t.me/') !== -1 && typeof tg.openTelegramLink === 'function') {
@@ -1693,7 +1737,7 @@ function sendArtifactToPlatform(platform, canvas) {
     openExternalUrl(okShareBase + '?url=' + encodedUrl + '&title=' + encodeURIComponent(p.title) + '&description=' + encodedText);
     return;
   }
-  triggerCanvasDownload(canvas, 'skvoz_tuman_artefakt.png');
+  shareOrDownloadCanvas(canvas, 'skvoz_tuman_artefakt.png');
 }
 
 function sharePublicArtifact(platform) {
@@ -1815,7 +1859,7 @@ function renderChoices(scene, container) {
       if (choice.goalType) gameState.goalType = choice.goalType;
       if (typeof choice.clamp === 'number') gameState.clamp += choice.clamp;
       if (typeof choice.resource === 'number') gameState.resource += choice.resource;
-      if (choice.fadeOutMusic) fadeOutAllBgMusic(3400);
+      if (choice.fadeOutMusic) fadeOutAllBgMusic(2800);
       else if (choice.sound) playBgMusic(choice.sound);
       if (choice.effect) applySceneEffect(choice.effect);
       if (choice.downloadCard) {
@@ -2020,7 +2064,6 @@ function renderJournalInputBlock(scene, container) {
   };
   container.appendChild(btn);
 }
-
 function renderPractice(scene, container) {
   const type = scene.practice;
 
@@ -2087,7 +2130,7 @@ function renderPractice(scene, container) {
       nextBtn.textContent = 'Понятно';
       nextBtn.onclick = function() {
         if (isTransitionLocked) return;
-        lockTransitionBriefly(450);
+        lockTransitionBriefly(420);
         if (info.supportText) {
           if (textContainer) {
             textContainer.innerHTML = '';
@@ -2129,6 +2172,7 @@ function renderPractice(scene, container) {
     renderJournalInputBlock(scene, container);
     return;
   }
+
   if (type === 'grounding') {
     const tasks = [
       {
@@ -2165,7 +2209,7 @@ function renderPractice(scene, container) {
 
     const renderCurrentGroundingStep = function() {
       container.innerHTML = '';
-      const task = tasks.at(taskIdx);
+      const task = tasks[taskIdx];
       container.appendChild(buildProgressDotsRow(tasks.length, taskIdx));
 
       const btn = document.createElement('button');
@@ -2174,7 +2218,7 @@ function renderPractice(scene, container) {
       btn.textContent = task.label;
       btn.onclick = function() {
         if (isTransitionLocked) return;
-        lockTransitionBriefly(450);
+        lockTransitionBriefly(420);
         if (task.img) setBackgroundImage(task.img);
         if (task.action) task.action();
         if (textContainer) {
@@ -2191,7 +2235,7 @@ function renderPractice(scene, container) {
           continueBtn.textContent = 'Далее';
           continueBtn.onclick = function() {
             if (isTransitionLocked) return;
-            lockTransitionBriefly(450);
+            lockTransitionBriefly(420);
             taskIdx++;
             renderCurrentGroundingStep();
           };
@@ -2384,7 +2428,7 @@ function renderPractice(scene, container) {
         return;
       }
 
-      const item = items.at(toggleIdx);
+      const item = items[toggleIdx];
       const card = document.createElement('div');
       card.className = 'toggle-card';
 
@@ -2499,7 +2543,7 @@ function renderPractice(scene, container) {
           }, 1500);
           return;
         }
-        const p = phases.at(phaseIdx);
+        const p = phases[phaseIdx];
         square.textContent = p.label;
         square.style.transform = 'scale(' + p.scale + ')';
         square.style.boxShadow = p.shadow;
@@ -2672,7 +2716,7 @@ function renderPractice(scene, container) {
 
       const textEl = document.createElement('div');
       textEl.className = 'manifest-phrase-text';
-      textEl.textContent = formatText(phrases.at(phraseIdx));
+      textEl.textContent = formatText(phrases[phraseIdx]);
       card.appendChild(textEl);
 
       const hintEl = document.createElement('div');
@@ -2955,9 +2999,9 @@ function buildCardPlainText(cardMode) {
   return lines.join('\n');
 }
 
-function triggerCanvasDownload(canvas, customFileName) {
+function shareOrDownloadCanvas(canvas, customFileName) {
   const fileName = customFileName || 'skvoz_tuman_karta.png';
-  const fallbackDownloadBlob = function(blob) {
+  const fallbackSave = function(blob) {
     try {
       const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -2969,77 +3013,41 @@ function triggerCanvasDownload(canvas, customFileName) {
       safeTimeout(function() {
         if (link.parentNode) document.body.removeChild(link);
         URL.revokeObjectURL(blobUrl);
-      }, 2000);
-      showComingSoonToast('Если файл не скачался — нажми «✨ Скрыть кнопки (для скриншота)» 💛');
+      }, 2500);
+      showComingSoonToast('Если скачивание заблокировано приложением — зажми картинку пальцем или нажми «✨ Скрыть кнопки» 💛');
     } catch (e) {
-      showComingSoonToast('Нажми «✨ Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
+      showComingSoonToast('Зажми картинку пальцем → «Сохранить фото» или нажми «✨ Скрыть кнопки» 💛');
     }
   };
-  if (typeof canvas.toBlob === 'function') {
-    canvas.toBlob(function(blob) {
-      if (!blob) {
-        showComingSoonToast('Нажми «✨ Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
-        return;
-      }
-      fallbackDownloadBlob(blob);
-    }, 'image/png');
-  } else {
-    showComingSoonToast('Нажми «✨ Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
-  }
-}
 
-function downloadOgCover() {
-  const img = new Image();
-  img.onload = function() {
-    const canvas = document.createElement('canvas');
-    canvas.width = 1200;
-    canvas.height = 630;
-    const ctx = canvas.getContext('2d');
-    const scale = Math.max(1200 / img.naturalWidth, 630 / img.naturalHeight);
-    const w = img.naturalWidth * scale;
-    const h = img.naturalHeight * scale;
-    ctx.drawImage(img, (1200 - w) / 2, (630 - h) / 2, w, h);
-    ctx.fillStyle = 'rgba(18, 14, 10, 0.58)';
-    ctx.fillRect(48, 42, 1104, 546);
-    ctx.strokeStyle = 'rgba(246, 194, 107, 0.72)';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(48, 42, 1104, 546);
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#fde68a';
-    ctx.font = 'bold 20px sans-serif';
-    ctx.fillText('ПСИХОЛОГИЧЕСКИЙ ИНТЕРАКТИВНЫЙ ТРЕНАЖЁР-НОВЕЛЛА', 600, 125);
-    ctx.fillStyle = '#f6c26b';
-    ctx.font = 'bold 64px sans-serif';
-    ctx.fillText('СКВОЗЬ ТУМАН', 600, 235);
-    ctx.fillStyle = '#fdf6e9';
-    ctx.font = '32px sans-serif';
-    ctx.fillText('Интерактивный путь через кризис', 600, 298);
-    ctx.fillStyle = 'rgba(246, 194, 107, 0.16)';
-    ctx.fillRect(190, 355, 820, 74);
-    ctx.strokeStyle = 'rgba(246, 194, 107, 0.4)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(190, 355, 820, 74);
-    ctx.fillStyle = '#fef3c7';
-    ctx.font = '24px sans-serif';
-    ctx.fillText('5 витков проживания  •  Телесные практики  •  Личный Путевой лист', 600, 400);
-    ctx.fillStyle = 'rgba(253, 246, 233, 0.85)';
-    ctx.font = '22px sans-serif';
-    ctx.fillText(SITE_DISPLAY_HOST, 600, 535);
-    canvas.toBlob(function(blob) {
-      if (!blob) return;
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'og_cover.jpg';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function() {
-        if (a.parentNode) document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      }, 1500);
-    }, 'image/jpeg', 0.92);
-  };
-  img.src = 'img/horizon.jpg';
+  if (typeof canvas.toBlob !== 'function') {
+    showComingSoonToast('Зажми картинку пальцем → «Сохранить фото» или нажми «✨ Скрыть кнопки» 💛');
+    return;
+  }
+
+  canvas.toBlob(function(blob) {
+    if (!blob) {
+      showComingSoonToast('Зажми картинку пальцем → «Сохранить фото» 💛');
+      return;
+    }
+    try {
+      if (typeof File === 'function' && navigator.share && navigator.canShare) {
+        const file = new File([blob], fileName, { type: 'image/png' });
+        if (navigator.canShare({ files: [file] })) {
+          navigator.share({
+            files: [file],
+            title: 'Сквозь туман. Путевой лист'
+          }).catch(function(err) {
+            if (!err || err.name !== 'AbortError') {
+              fallbackSave(blob);
+            }
+          });
+          return;
+        }
+      }
+    } catch (e) {}
+    fallbackSave(blob);
+  }, 'image/png');
 }
 
 function openCardModal(mode, sharePlatform) {
@@ -3048,10 +3056,10 @@ function openCardModal(mode, sharePlatform) {
   if (existing) existing.remove();
   const overlay = document.createElement('div');
   overlay.id = 'journal-modal';
-  overlay.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;overflow-y:auto;';
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.95);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;overflow-y:auto;';
   const previewImg = document.createElement('img');
   previewImg.alt = cardMode === 'resistance' ? 'Карта моего сопротивления' : 'Путевой лист маршрута';
-  previewImg.style.cssText = 'max-height:64vh;width:auto;max-width:100%;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,0.8);border:1px solid rgba(246,194,107,0.45);display:block;transition:max-height 0.3s ease;';
+  previewImg.style.cssText = 'max-height:62vh;width:auto;max-width:100%;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,0.8);border:1px solid rgba(246,194,107,0.45);display:block;transition:max-height 0.3s ease;-webkit-touch-callout:default;user-select:auto;';
   const renderByMode = function(bgImg) {
     if (cardMode === 'resistance') return buildResistanceCardCanvas(bgImg);
     if (cardMode === 'public') return buildPublicArtifactCanvas(bgImg);
@@ -3083,8 +3091,8 @@ function openCardModal(mode, sharePlatform) {
     bgLoader.src = bgSrc;
   }
   const hintText = document.createElement('div');
-  hintText.style.cssText = 'font-size:12.5px;color:#fde68a;margin-top:10px;text-align:center;opacity:0.92;max-width:420px;line-height:1.45;';
-  hintText.textContent = 'Нажми «📥 Сохранить картинку» или убери кнопки на 15 секунд, чтобы сделать чистый скриншот в Галерею 💛';
+  hintText.style.cssText = 'font-size:12.5px;color:#fde68a;margin-top:10px;text-align:center;opacity:0.95;max-width:420px;line-height:1.45;';
+  hintText.textContent = 'Нажми «📥 Сохранить / Поделиться», зажми картинку пальцем (Сохранить в фото) или убери кнопки для скриншота 💛';
   const btnRow = document.createElement('div');
   btnRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;width:100%;max-width:440px;';
   const screenshotModeBtn = document.createElement('button');
@@ -3101,7 +3109,7 @@ function openCardModal(mode, sharePlatform) {
       clearTimeout(cleanModeTimer);
       cleanModeTimer = null;
     }
-    previewImg.style.maxHeight = '64vh';
+    previewImg.style.maxHeight = '62vh';
     hintText.style.display = 'block';
     btnRow.style.display = 'flex';
   };
@@ -3111,24 +3119,24 @@ function openCardModal(mode, sharePlatform) {
     previewImg.style.maxHeight = '88vh';
     hintText.style.display = 'none';
     btnRow.style.display = 'none';
-    showComingSoonToast('Сделай скриншот экрана. Кнопки вернутся через 15 сек или при касании.');
+    showComingSoonToast('Сделай скриншот или зажми картинку пальцем. Кнопки вернутся через 15 сек или при касании.');
     cleanModeTimer = safeTimeout(restoreModalControls, 15000);
   };
-  overlay.onclick = function() {
-    if (isCleanMode) {
+  overlay.onclick = function(e) {
+    if (isCleanMode && e.target !== previewImg) {
       restoreModalControls();
     }
   };
   const backBtn = document.createElement('button');
   backBtn.type = 'button';
   backBtn.className = 'btn';
-  backBtn.style.cssText = 'text-align:center;flex:1 1 38%;';
+  backBtn.style.cssText = 'text-align:center;flex:1 1 36%;';
   backBtn.textContent = '← Вернуться';
   backBtn.onclick = function() { overlay.remove(); };
   const dlBtn = document.createElement('button');
   dlBtn.type = 'button';
   dlBtn.className = 'btn next-step-btn';
-  dlBtn.style.cssText = 'text-align:center;flex:1 1 56%;';
+  dlBtn.style.cssText = 'text-align:center;flex:1 1 58%;';
   if (cardMode === 'public' && sharePlatform && sharePlatform !== 'copy') {
     const labels = {
       tg: '📤 Отправить в Telegram',
@@ -3140,9 +3148,9 @@ function openCardModal(mode, sharePlatform) {
       sendArtifactToPlatform(sharePlatform, activeCanvas);
     };
   } else {
-    dlBtn.textContent = '📥 Сохранить картинку';
+    dlBtn.textContent = '📥 Сохранить / Поделиться';
     dlBtn.onclick = function() {
-      triggerCanvasDownload(activeCanvas, fileName);
+      shareOrDownloadCanvas(activeCanvas, fileName);
     };
   }
   btnRow.appendChild(screenshotModeBtn);
@@ -3160,10 +3168,10 @@ function openCardModal(mode, sharePlatform) {
         navigator.clipboard.writeText(plain).then(function() {
           showComingSoonToast('Все твои записи скопированы в буфер обмена 💛');
         }).catch(function() {
-          showComingSoonToast('Нажми «✨ Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
+          showComingSoonToast('Зажми картинку пальцем или нажми «✨ Скрыть кнопки» 💛');
         });
       } else {
-        showComingSoonToast('Нажми «✨ Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
+        showComingSoonToast('Зажми картинку пальцем или нажми «✨ Скрыть кнопки» 💛');
       }
     };
     btnRow.appendChild(copyTextBtn);
@@ -3264,7 +3272,7 @@ function resetFullGame() {
 
 document.addEventListener('DOMContentLoaded', function() {
   initTelegramApp();
-  const preloaderFallback = setTimeout(hidePreloader, 1800);
+  const preloaderFallback = setTimeout(hidePreloader, 900);
   const restartBtn = document.getElementById('restart-btn');
   if (restartBtn) {
     restartBtn.addEventListener('click', function() {
@@ -3326,7 +3334,7 @@ document.addEventListener('DOMContentLoaded', function() {
   }
   const onFirstSceneReady = function() {
     clearTimeout(preloaderFallback);
-    hidePreloader();
+    safeTimeout(hidePreloader, 150);
   };
   if (typeof STORY_SCENES !== 'undefined' && gameState.currentScene && Object.prototype.hasOwnProperty.call(STORY_SCENES, gameState.currentScene)) {
     goToScene(gameState.currentScene, onFirstSceneReady);
