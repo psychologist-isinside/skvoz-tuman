@@ -20,14 +20,10 @@ let isTransitionLocked = false;
 const preloadedImages = {};
 const preloadedAudio = {};
 
-const SITE_URL = (typeof window !== 'undefined' && window.location && window.location.origin && window.location.origin !== 'null')
-  ? (window.location.origin + window.location.pathname).replace(/index\.html$/, '')
-  : ['https:', '', 'skvoz-tuman.netlify.app', ''].join('/');
-const SITE_DISPLAY_HOST = (typeof window !== 'undefined' && window.location && window.location.host)
-  ? window.location.host
-  : 'skvoz-tuman.netlify.app';
-const CHANNEL_URL = ['https:', '', 't.me', 'psychologist_is_inside', '106'].join('/');
-const DONATE_URL = ['https:', '', 'yoomoney.ru', 'to', '4100119700841134'].join('/');
+const SITE_URL = 'https://github.io';
+const SITE_DISPLAY_HOST = 'psychologist-isinside.github.io/skvoz-tuman';
+const CHANNEL_URL = 'https://t.me';
+const DONATE_URL = 'https://yoomoney.ru';
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
 function lockTransitionBriefly(ms) {
@@ -2133,7 +2129,6 @@ function renderPractice(scene, container) {
     renderJournalInputBlock(scene, container);
     return;
   }
-
   if (type === 'grounding') {
     const tasks = [
       {
@@ -2718,614 +2713,626 @@ function truncateCardAnswer(str, maxChars) {
 }
 
 function drawCardFrame(ctx, bgImg, fallbackColors, borderColor) {
-if (bgImg && bgImg.naturalWidth > 0) {
-const scale = Math.max(1080 / bgImg.naturalWidth, 1920 / bgImg.naturalHeight);
-const w = bgImg.naturalWidth * scale;
-const h = bgImg.naturalHeight * scale;
-ctx.drawImage(bgImg, (1080 - w) / 2, (1920 - h) / 2, w, h);
-} else {
-const g = ctx.createLinearGradient(0, 0, 0, 1920);
-g.addColorStop(0, fallbackColors [0]);
-g.addColorStop(0.5, fallbackColors [1]);
-g.addColorStop(1, fallbackColors [2]);
-ctx.fillStyle = g;
-ctx.fillRect(0, 0, 1080, 1920);
+  if (bgImg && bgImg.naturalWidth > 0) {
+    const scale = Math.max(1080 / bgImg.naturalWidth, 1920 / bgImg.naturalHeight);
+    const w = bgImg.naturalWidth * scale;
+    const h = bgImg.naturalHeight * scale;
+    ctx.drawImage(bgImg, (1080 - w) / 2, (1920 - h) / 2, w, h);
+  } else {
+    const g = ctx.createLinearGradient(0, 0, 0, 1920);
+    g.addColorStop(0, fallbackColors[0]);
+    g.addColorStop(0.5, fallbackColors[1]);
+    g.addColorStop(1, fallbackColors[2]);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 1080, 1920);
+  }
+  ctx.fillStyle = 'rgba(18, 14, 10, 0.66)';
+  ctx.fillRect(60, 75, 960, 1770);
+  ctx.strokeStyle = borderColor || 'rgba(246, 194, 107, 0.65)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(60, 75, 960, 1770);
 }
-ctx.fillStyle = 'rgba(18, 14, 10, 0.66)';
-ctx.fillRect(60, 75, 960, 1770);
-ctx.strokeStyle = borderColor || 'rgba(246, 194, 107, 0.65)';
-ctx.lineWidth = 3;
-ctx.strokeRect(60, 75, 960, 1770);
-}
+
 function buildCleanJournalCanvas(bgImg) {
-const canvas = document.createElement('canvas');
-canvas.width = 1080;
-canvas.height = 1920;
-const ctx = canvas.getContext('2d');
-drawCardFrame(ctx, bgImg, ['#3b2d1f', '#8c5a2b', '#261b12'], 'rgba(246, 194, 107, 0.65)');
-const dateStr = new Date().toLocaleDateString('ru-RU');
-ctx.fillStyle = 'rgba(246, 194, 107, 0.16)';
-ctx.fillRect(110, 102, 860, 44);
-ctx.fillStyle = '#fde68a';
-ctx.font = 'bold 21px sans-serif';
-ctx.textAlign = 'center';
-ctx.fillText('ПРОЙДЕНО • РЕСУРС 100% • ' + dateStr, 540, 131, 820);
-ctx.fillStyle = '#f6c26b';
-ctx.font = 'bold 46px sans-serif';
-ctx.fillText('ПУТЕВОЙ ЛИСТ МАРШРУТА', 540, 210, 860);
-ctx.fillStyle = '#fde68a';
-ctx.font = '26px sans-serif';
-const safeSymbol = truncateCardAnswer(gameState.artifact || 'артефакт памяти', 46);
-ctx.fillText('Символ пути: ' + safeSymbol, 540, 265, 860);
-ctx.fillStyle = 'rgba(246, 194, 107, 0.14)';
-ctx.fillRect(110, 300, 860, 114);
-ctx.strokeStyle = 'rgba(246, 194, 107, 0.35)';
-ctx.lineWidth = 2;
-ctx.strokeRect(110, 300, 860, 114);
-ctx.fillStyle = '#fef3c7';
-ctx.font = 'bold 26px sans-serif';
-ctx.fillText('Личный Ресурс: 100%   •   Зажим: 0%', 540, 348, 820);
-ctx.fillStyle = '#fde68a';
-ctx.font = '23px sans-serif';
-const startGoal = truncateCardAnswer(gameState.goal ? gameState.goal : 'дорога к новой жизни и мечтам', 48);
-ctx.fillText('Точка старта: ' + startGoal, 540, 390, 820);
-const entries = gameState.journal.slice(0, 4).map(function(entry) {
-return {
-question: entry.question,
-answer: truncateCardAnswer(entry.answer, 220)
-};
-});
-const totalChars = entries.reduce(function(sum, e) {
-return sum + e.question.length + e.answer.length;
-}, 0);
-let qFont = 26;
-let aFont = 24;
-let qLine = 34;
-let aLine = 32;
-let gapAfter = 28;
-if (totalChars > 720) {
-qFont = 21;
-aFont = 19;
-qLine = 27;
-aLine = 25;
-gapAfter = 18;
-} else if (totalChars > 480) {
-qFont = 23;
-aFont = 21;
-qLine = 30;
-aLine = 28;
-gapAfter = 22;
+  const canvas = document.createElement('canvas');
+  canvas.width = 1080;
+  canvas.height = 1920;
+  const ctx = canvas.getContext('2d');
+  drawCardFrame(ctx, bgImg, ['#3b2d1f', '#8c5a2b', '#261b12'], 'rgba(246, 194, 107, 0.65)');
+  const dateStr = new Date().toLocaleDateString('ru-RU');
+  ctx.fillStyle = 'rgba(246, 194, 107, 0.16)';
+  ctx.fillRect(110, 102, 860, 44);
+  ctx.fillStyle = '#fde68a';
+  ctx.font = 'bold 21px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('ПРОЙДЕНО • РЕСУРС 100% • ' + dateStr, 540, 131, 820);
+  ctx.fillStyle = '#f6c26b';
+  ctx.font = 'bold 46px sans-serif';
+  ctx.fillText('ПУТЕВОЙ ЛИСТ МАРШРУТА', 540, 210, 860);
+  ctx.fillStyle = '#fde68a';
+  ctx.font = '26px sans-serif';
+  const safeSymbol = truncateCardAnswer(gameState.artifact || 'артефакт памяти', 46);
+  ctx.fillText('Символ пути: ' + safeSymbol, 540, 265, 860);
+  ctx.fillStyle = 'rgba(246, 194, 107, 0.14)';
+  ctx.fillRect(110, 300, 860, 114);
+  ctx.strokeStyle = 'rgba(246, 194, 107, 0.35)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(110, 300, 860, 114);
+  ctx.fillStyle = '#fef3c7';
+  ctx.font = 'bold 26px sans-serif';
+  ctx.fillText('Личный Ресурс: 100%   •   Зажим: 0%', 540, 348, 820);
+  ctx.fillStyle = '#fde68a';
+  ctx.font = '23px sans-serif';
+  const startGoal = truncateCardAnswer(gameState.goal ? gameState.goal : 'дорога к новой жизни и мечтам', 48);
+  ctx.fillText('Точка старта: ' + startGoal, 540, 390, 820);
+  const entries = gameState.journal.slice(0, 4).map(function(entry) {
+    return {
+      question: entry.question,
+      answer: truncateCardAnswer(entry.answer, 220)
+    };
+  });
+  const totalChars = entries.reduce(function(sum, e) {
+    return sum + e.question.length + e.answer.length;
+  }, 0);
+  let qFont = 26;
+  let aFont = 24;
+  let qLine = 34;
+  let aLine = 32;
+  let gapAfter = 28;
+  if (totalChars > 720) {
+    qFont = 21;
+    aFont = 19;
+    qLine = 27;
+    aLine = 25;
+    gapAfter = 18;
+  } else if (totalChars > 480) {
+    qFont = 23;
+    aFont = 21;
+    qLine = 30;
+    aLine = 28;
+    gapAfter = 22;
+  }
+  ctx.textAlign = 'left';
+  let y = 468;
+  const maxY = 1715;
+  const textMaxWidth = 840;
+  entries.forEach(function(entry, idx) {
+    if (y >= maxY) return;
+    ctx.fillStyle = '#f6c26b';
+    ctx.font = 'bold ' + qFont + 'px sans-serif';
+    y = wrapCanvasText(ctx, (idx + 1) + '. ' + entry.question + ':', 115, y, textMaxWidth, qLine, maxY);
+    y += 4;
+    ctx.fillStyle = '#fdf6e9';
+    ctx.font = aFont + 'px sans-serif';
+    y = wrapCanvasText(ctx, entry.answer, 115, y, textMaxWidth, aLine, maxY);
+    y += gapAfter;
+  });
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(253, 246, 233, 0.85)';
+  ctx.font = '24px sans-serif';
+  ctx.fillText('СКВОЗЬ ТУМАН • ' + SITE_DISPLAY_HOST, 540, 1790, 860);
+  return canvas;
 }
-ctx.textAlign = 'left';
-let y = 468;
-const maxY = 1715;
-const textMaxWidth = 840;
-entries.forEach(function(entry, idx) {
-if (y >= maxY) return;
-ctx.fillStyle = '#f6c26b';
-ctx.font = 'bold ' + qFont + 'px sans-serif';
-y = wrapCanvasText(ctx, (idx + 1) + '. ' + entry.question + ':', 115, y, textMaxWidth, qLine, maxY);
-y += 4;
-ctx.fillStyle = '#fdf6e9';
-ctx.font = aFont + 'px sans-serif';
-y = wrapCanvasText(ctx, entry.answer, 115, y, textMaxWidth, aLine, maxY);
-y += gapAfter;
-});
-ctx.textAlign = 'center';
-ctx.fillStyle = 'rgba(253, 246, 233, 0.85)';
-ctx.font = '24px sans-serif';
-ctx.fillText('СКВОЗЬ ТУМАН • ' + SITE_DISPLAY_HOST, 540, 1790, 860);
-return canvas;
-}
+
 function buildPublicArtifactCanvas(bgImg) {
-const canvas = document.createElement('canvas');
-canvas.width = 1080;
-canvas.height = 1920;
-const ctx = canvas.getContext('2d');
-drawCardFrame(ctx, bgImg, ['#3b2d1f', '#8c5a2b', '#261b12'], 'rgba(246, 194, 107, 0.65)');
-const dateStr = new Date().toLocaleDateString('ru-RU');
-ctx.fillStyle = 'rgba(246, 194, 107, 0.16)';
-ctx.fillRect(110, 102, 860, 44);
-ctx.fillStyle = '#fde68a';
-ctx.font = 'bold 21px sans-serif';
-ctx.textAlign = 'center';
-ctx.fillText('АРТЕФАКТ ПРОХОЖДЕНИЯ • ' + dateStr, 540, 131, 820);
-ctx.fillStyle = '#f6c26b';
-ctx.font = 'bold 46px sans-serif';
-ctx.fillText('ПУТЬ СКВОЗЬ ТУМАН ПРОЙДЕН', 540, 210, 860);
-ctx.fillStyle = '#fde68a';
-ctx.font = '26px sans-serif';
-const safeSymbol = truncateCardAnswer(gameState.artifact || 'артефакт памяти', 46);
-ctx.fillText('Символ пути: ' + safeSymbol, 540, 265, 860);
-ctx.fillStyle = 'rgba(246, 194, 107, 0.14)';
-ctx.fillRect(110, 300, 860, 114);
-ctx.strokeStyle = 'rgba(246, 194, 107, 0.35)';
-ctx.lineWidth = 2;
-ctx.strokeRect(110, 300, 860, 114);
-ctx.fillStyle = '#fef3c7';
-ctx.font = 'bold 26px sans-serif';
-ctx.fillText('Личный Ресурс: 100%   •   Зажим: 0%', 540, 348, 820);
-ctx.fillStyle = '#fde68a';
-ctx.font = '23px sans-serif';
-const startGoal = truncateCardAnswer(gameState.goal ? gameState.goal : 'дорога к новой жизни и мечтам', 48);
-ctx.fillText('Точка старта: ' + startGoal, 540, 390, 820);
-ctx.textAlign = 'left';
-let y = 500;
-const maxY = 1710;
-const manifestLines = [
-formatText('1. Я благодарю эту машину и это прошлое за весь пройденный опыт.'),
-formatText('2. Мне жаль, что всё сломалось, но я больше в этом не {{виновата|виноват}}.'),
-formatText('3. Я беру свой опыт, оставляю боль и выбираю жить.')
-];
-ctx.fillStyle = '#f6c26b';
-ctx.font = 'bold 30px sans-serif';
-ctx.fillText('Точка опоры в настоящем:', 115, y);
-y += 60;
-manifestLines.forEach(function(line) {
-ctx.fillStyle = '#fdf6e9';
-ctx.font = '28px sans-serif';
-y = wrapCanvasText(ctx, line, 115, y, 840, 42, maxY);
-y += 38;
-});
-ctx.textAlign = 'center';
-ctx.fillStyle = 'rgba(253, 246, 233, 0.85)';
-ctx.font = '24px sans-serif';
-ctx.fillText('СКВОЗЬ ТУМАН • ' + SITE_DISPLAY_HOST, 540, 1790, 860);
-return canvas;
+  const canvas = document.createElement('canvas');
+  canvas.width = 1080;
+  canvas.height = 1920;
+  const ctx = canvas.getContext('2d');
+  drawCardFrame(ctx, bgImg, ['#3b2d1f', '#8c5a2b', '#261b12'], 'rgba(246, 194, 107, 0.65)');
+  const dateStr = new Date().toLocaleDateString('ru-RU');
+  ctx.fillStyle = 'rgba(246, 194, 107, 0.16)';
+  ctx.fillRect(110, 102, 860, 44);
+  ctx.fillStyle = '#fde68a';
+  ctx.font = 'bold 21px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('АРТЕФАКТ ПРОХОЖДЕНИЯ • ' + dateStr, 540, 131, 820);
+  ctx.fillStyle = '#f6c26b';
+  ctx.font = 'bold 46px sans-serif';
+  ctx.fillText('ПУТЬ СКВОЗЬ ТУМАН ПРОЙДЕН', 540, 210, 860);
+  ctx.fillStyle = '#fde68a';
+  ctx.font = '26px sans-serif';
+  const safeSymbol = truncateCardAnswer(gameState.artifact || 'артефакт памяти', 46);
+  ctx.fillText('Символ пути: ' + safeSymbol, 540, 265, 860);
+  ctx.fillStyle = 'rgba(246, 194, 107, 0.14)';
+  ctx.fillRect(110, 300, 860, 114);
+  ctx.strokeStyle = 'rgba(246, 194, 107, 0.35)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(110, 300, 860, 114);
+  ctx.fillStyle = '#fef3c7';
+  ctx.font = 'bold 26px sans-serif';
+  ctx.fillText('Личный Ресурс: 100%   •   Зажим: 0%', 540, 348, 820);
+  ctx.fillStyle = '#fde68a';
+  ctx.font = '23px sans-serif';
+  const startGoal = truncateCardAnswer(gameState.goal ? gameState.goal : 'дорога к новой жизни и мечтам', 48);
+  ctx.fillText('Точка старта: ' + startGoal, 540, 390, 820);
+  ctx.textAlign = 'left';
+  let y = 500;
+  const maxY = 1710;
+  const manifestLines = [
+    formatText('1. Я благодарю эту машину и это прошлое за весь пройденный опыт.'),
+    formatText('2. Мне жаль, что всё сломалось, но я больше в этом не {{виновата|виноват}}.'),
+    formatText('3. Я беру свой опыт, оставляю боль и выбираю жить.')
+  ];
+  ctx.fillStyle = '#f6c26b';
+  ctx.font = 'bold 30px sans-serif';
+  ctx.fillText('Точка опоры в настоящем:', 115, y);
+  y += 60;
+  manifestLines.forEach(function(line) {
+    ctx.fillStyle = '#fdf6e9';
+    ctx.font = '28px sans-serif';
+    y = wrapCanvasText(ctx, line, 115, y, 840, 42, maxY);
+    y += 38;
+  });
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(253, 246, 233, 0.85)';
+  ctx.font = '24px sans-serif';
+  ctx.fillText('СКВОЗЬ ТУМАН • ' + SITE_DISPLAY_HOST, 540, 1790, 860);
+  return canvas;
 }
+
 function buildResistanceCardCanvas(bgImg) {
-const canvas = document.createElement('canvas');
-canvas.width = 1080;
-canvas.height = 1920;
-const ctx = canvas.getContext('2d');
-drawCardFrame(ctx, bgImg, ['#1e2629', '#38464d', '#14191c'], 'rgba(144, 205, 244, 0.55)');
-const dateStr = new Date().toLocaleDateString('ru-RU');
-ctx.fillStyle = 'rgba(144, 205, 244, 0.16)';
-ctx.fillRect(110, 102, 860, 44);
-ctx.fillStyle = '#bee3f8';
-ctx.font = 'bold 21px sans-serif';
-ctx.textAlign = 'center';
-ctx.fillText('БЕРЕЖНАЯ ЗАЩИТА ПСИХИКИ • ' + dateStr, 540, 131, 820);
-ctx.fillStyle = '#90cdf4';
-ctx.font = 'bold 44px sans-serif';
-ctx.fillText('КАРТА МОЕГО СОПРОТИВЛЕНИЯ', 540, 210, 860);
-ctx.fillStyle = '#e2e8f0';
-ctx.font = '25px sans-serif';
-ctx.fillText('Темы, которые психика пока оставила за закрытой дверью:', 540, 265, 860);
-ctx.textAlign = 'left';
-let y = 335;
-const maxY = 1690;
-const skipped = getSkippedJournalItems();
-skipped.forEach(function(item, idx) {
-if (y >= maxY) return;
-ctx.fillStyle = '#90cdf4';
-ctx.font = 'bold 27px sans-serif';
-y = wrapCanvasText(ctx, (idx + 1) + '. ' + item.title, 115, y, 840, 36, maxY);
-y += 6;
-ctx.fillStyle = '#cbd5e0';
-ctx.font = '24px sans-serif';
-y = wrapCanvasText(ctx, 'Вопрос для возвращения: «' + item.prompt + '»', 115, y, 840, 34, maxY);
-y += 30;
-});
-if (y < maxY - 120) {
-y += 16;
-ctx.fillStyle = 'rgba(144, 205, 244, 0.14)';
-ctx.fillRect(110, y, 860, 175);
-ctx.strokeStyle = 'rgba(144, 205, 244, 0.35)';
-ctx.lineWidth = 2;
-ctx.strokeRect(110, y, 860, 175);
-ctx.fillStyle = '#fefcbf';
-ctx.font = '24px sans-serif';
-wrapCanvasText(
-ctx,
-'Сопротивление — это не ошибка и не слабость. Это сигнал, что здесь пока нужна особая нежность к себе. Ты можешь вернуться к этим вопросам позже, когда почувствуешь опору.',
-135,
-y + 44,
-810,
-34,
-maxY
-);
+  const canvas = document.createElement('canvas');
+  canvas.width = 1080;
+  canvas.height = 1920;
+  const ctx = canvas.getContext('2d');
+  drawCardFrame(ctx, bgImg, ['#1e2629', '#38464d', '#14191c'], 'rgba(144, 205, 244, 0.55)');
+  const dateStr = new Date().toLocaleDateString('ru-RU');
+  ctx.fillStyle = 'rgba(144, 205, 244, 0.16)';
+  ctx.fillRect(110, 102, 860, 44);
+  ctx.fillStyle = '#bee3f8';
+  ctx.font = 'bold 21px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('БЕРЕЖНАЯ ЗАЩИТА ПСИХИКИ • ' + dateStr, 540, 131, 820);
+  ctx.fillStyle = '#90cdf4';
+  ctx.font = 'bold 44px sans-serif';
+  ctx.fillText('КАРТА МОЕГО СОПРОТИВЛЕНИЯ', 540, 210, 860);
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = '25px sans-serif';
+  ctx.fillText('Темы, которые психика пока оставила за закрытой дверью:', 540, 265, 860);
+  ctx.textAlign = 'left';
+  let y = 335;
+  const maxY = 1690;
+  const skipped = getSkippedJournalItems();
+  skipped.forEach(function(item, idx) {
+    if (y >= maxY) return;
+    ctx.fillStyle = '#90cdf4';
+    ctx.font = 'bold 27px sans-serif';
+    y = wrapCanvasText(ctx, (idx + 1) + '. ' + item.title, 115, y, 840, 36, maxY);
+    y += 6;
+    ctx.fillStyle = '#cbd5e0';
+    ctx.font = '24px sans-serif';
+    y = wrapCanvasText(ctx, 'Вопрос для возвращения: «' + item.prompt + '»', 115, y, 840, 34, maxY);
+    y += 30;
+  });
+  if (y < maxY - 120) {
+    y += 16;
+    ctx.fillStyle = 'rgba(144, 205, 244, 0.14)';
+    ctx.fillRect(110, y, 860, 175);
+    ctx.strokeStyle = 'rgba(144, 205, 244, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(110, y, 860, 175);
+    ctx.fillStyle = '#fefcbf';
+    ctx.font = '24px sans-serif';
+    wrapCanvasText(
+      ctx,
+      'Сопротивление — это не ошибка и не слабость. Это сигнал, что здесь пока нужна особая нежность к себе. Ты можешь вернуться к этим вопросам позже, когда почувствуешь опору.',
+      135,
+      y + 44,
+      810,
+      34,
+      maxY
+    );
+  }
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
+  ctx.font = '24px sans-serif';
+  ctx.fillText('СКВОЗЬ ТУМАН • ' + SITE_DISPLAY_HOST, 540, 1790, 860);
+  return canvas;
 }
-ctx.textAlign = 'center';
-ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
-ctx.font = '24px sans-serif';
-ctx.fillText('СКВОЗЬ ТУМАН • ' + SITE_DISPLAY_HOST, 540, 1790, 860);
-return canvas;
-}
+
 function buildCardPlainText(cardMode) {
-const dateStr = new Date().toLocaleDateString('ru-RU');
-if (cardMode === 'resistance') {
-const skipped = getSkippedJournalItems();
-const lines = [
-'КАРТА МОЕГО СОПРОТИВЛЕНИЯ • ' + dateStr,
-'Темы, которые психика пока оставила за закрытой дверью:'
-];
-skipped.forEach(function(item, idx) {
-lines.push((idx + 1) + '. ' + item.title + ': «' + item.prompt + '»');
-});
-return lines.join('\n');
+  const dateStr = new Date().toLocaleDateString('ru-RU');
+  if (cardMode === 'resistance') {
+    const skipped = getSkippedJournalItems();
+    const lines = [
+      'КАРТА МОЕГО СОПРОТИВЛЕНИЯ • ' + dateStr,
+      'Темы, которые психика пока оставила за закрытой дверью:'
+    ];
+    skipped.forEach(function(item, idx) {
+      lines.push((idx + 1) + '. ' + item.title + ': «' + item.prompt + '»');
+    });
+    return lines.join('\n');
+  }
+  const lines = [
+    'ПУТЕВОЙ ЛИСТ МАРШРУТА «СКВОЗЬ ТУМАН» • ' + dateStr,
+    'Символ пути: ' + (gameState.artifact || 'артефакт памяти'),
+    'Личный Ресурс: 100% • Зажим: 0%'
+  ];
+  (gameState.journal || []).forEach(function(entry, idx) {
+    lines.push((idx + 1) + '. ' + entry.question + ': ' + entry.answer);
+  });
+  return lines.join('\n');
 }
-const lines = [
-'ПУТЕВОЙ ЛИСТ МАРШРУТА «СКВОЗЬ ТУМАН» • ' + dateStr,
-'Символ пути: ' + (gameState.artifact || 'артефакт памяти'),
-'Личный Ресурс: 100% • Зажим: 0%'
-];
-(gameState.journal || []).forEach(function(entry, idx) {
-lines.push((idx + 1) + '. ' + entry.question + ': ' + entry.answer);
-});
-return lines.join('\n');
-}
+
 function triggerCanvasDownload(canvas, customFileName) {
-const fileName = customFileName || 'skvoz_tuman_karta.png';
-const fallbackDownloadBlob = function(blob) {
-try {
-const blobUrl = URL.createObjectURL(blob);
-const link = document.createElement('a');
-link.href = blobUrl;
-link.download = fileName;
-link.style.display = 'none';
-document.body.appendChild(link);
-link.click();
-safeTimeout(function() {
-if (link.parentNode) document.body.removeChild(link);
-URL.revokeObjectURL(blobUrl);
-}, 2000);
-showComingSoonToast('Если файл не скачался — нажми «✨ Скрыть кнопки (для скриншота)» 💛');
-} catch (e) {
-showComingSoonToast('Нажми «✨ Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
+  const fileName = customFileName || 'skvoz_tuman_karta.png';
+  const fallbackDownloadBlob = function(blob) {
+    try {
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = fileName;
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      safeTimeout(function() {
+        if (link.parentNode) document.body.removeChild(link);
+        URL.revokeObjectURL(blobUrl);
+      }, 2000);
+      showComingSoonToast('Если файл не скачался — нажми «✨ Скрыть кнопки (для скриншота)» 💛');
+    } catch (e) {
+      showComingSoonToast('Нажми «✨ Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
+    }
+  };
+  if (typeof canvas.toBlob === 'function') {
+    canvas.toBlob(function(blob) {
+      if (!blob) {
+        showComingSoonToast('Нажми «✨ Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
+        return;
+      }
+      fallbackDownloadBlob(blob);
+    }, 'image/png');
+  } else {
+    showComingSoonToast('Нажми «✨ Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
+  }
 }
-};
-if (typeof canvas.toBlob === 'function') {
-canvas.toBlob(function(blob) {
-if (!blob) {
-showComingSoonToast('Нажми «✨ Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
-return;
-}
-fallbackDownloadBlob(blob);
-}, 'image/png');
-} else {
-showComingSoonToast('Нажми «✨ Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
-}
-}
+
 function downloadOgCover() {
-const img = new Image();
-img.onload = function() {
-const canvas = document.createElement('canvas');
-canvas.width = 1200;
-canvas.height = 630;
-const ctx = canvas.getContext('2d');
-const scale = Math.max(1200 / img.naturalWidth, 630 / img.naturalHeight);
-const w = img.naturalWidth * scale;
-const h = img.naturalHeight * scale;
-ctx.drawImage(img, (1200 - w) / 2, (630 - h) / 2, w, h);
-ctx.fillStyle = 'rgba(18, 14, 10, 0.58)';
-ctx.fillRect(48, 42, 1104, 546);
-ctx.strokeStyle = 'rgba(246, 194, 107, 0.72)';
-ctx.lineWidth = 3;
-ctx.strokeRect(48, 42, 1104, 546);
-ctx.textAlign = 'center';
-ctx.fillStyle = '#fde68a';
-ctx.font = 'bold 20px sans-serif';
-ctx.fillText('ПСИХОЛОГИЧЕСКИЙ ИНТЕРАКТИВНЫЙ ТРЕНАЖЁР-НОВЕЛЛА', 600, 125);
-ctx.fillStyle = '#f6c26b';
-ctx.font = 'bold 64px sans-serif';
-ctx.fillText('СКВОЗЬ ТУМАН', 600, 235);
-ctx.fillStyle = '#fdf6e9';
-ctx.font = '32px sans-serif';
-ctx.fillText('Интерактивный путь через кризис', 600, 298);
-ctx.fillStyle = 'rgba(246, 194, 107, 0.16)';
-ctx.fillRect(190, 355, 820, 74);
-ctx.strokeStyle = 'rgba(246, 194, 107, 0.4)';
-ctx.lineWidth = 2;
-ctx.strokeRect(190, 355, 820, 74);
-ctx.fillStyle = '#fef3c7';
-ctx.font = '24px sans-serif';
-ctx.fillText('5 витков проживания  •  Телесные практики  •  Личный Путевой лист', 600, 400);
-ctx.fillStyle = 'rgba(253, 246, 233, 0.85)';
-ctx.font = '22px sans-serif';
-ctx.fillText(SITE_DISPLAY_HOST, 600, 535);
-canvas.toBlob(function(blob) {
-if (!blob) return;
-const url = URL.createObjectURL(blob);
-const a = document.createElement('a');
-a.href = url;
-a.download = 'og-cover.jpg';
-document.body.appendChild(a);
-a.click();
-setTimeout(function() {
-if (a.parentNode) document.body.removeChild(a);
-URL.revokeObjectURL(url);
-}, 1500);
-}, 'image/jpeg', 0.92);};
-img.src = 'img/horizon.jpg';
+  const img = new Image();
+  img.onload = function() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200;
+    canvas.height = 630;
+    const ctx = canvas.getContext('2d');
+    const scale = Math.max(1200 / img.naturalWidth, 630 / img.naturalHeight);
+    const w = img.naturalWidth * scale;
+    const h = img.naturalHeight * scale;
+    ctx.drawImage(img, (1200 - w) / 2, (630 - h) / 2, w, h);
+    ctx.fillStyle = 'rgba(18, 14, 10, 0.58)';
+    ctx.fillRect(48, 42, 1104, 546);
+    ctx.strokeStyle = 'rgba(246, 194, 107, 0.72)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(48, 42, 1104, 546);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fde68a';
+    ctx.font = 'bold 20px sans-serif';
+    ctx.fillText('ПСИХОЛОГИЧЕСКИЙ ИНТЕРАКТИВНЫЙ ТРЕНАЖЁР-НОВЕЛЛА', 600, 125);
+    ctx.fillStyle = '#f6c26b';
+    ctx.font = 'bold 64px sans-serif';
+    ctx.fillText('СКВОЗЬ ТУМАН', 600, 235);
+    ctx.fillStyle = '#fdf6e9';
+    ctx.font = '32px sans-serif';
+    ctx.fillText('Интерактивный путь через кризис', 600, 298);
+    ctx.fillStyle = 'rgba(246, 194, 107, 0.16)';
+    ctx.fillRect(190, 355, 820, 74);
+    ctx.strokeStyle = 'rgba(246, 194, 107, 0.4)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(190, 355, 820, 74);
+    ctx.fillStyle = '#fef3c7';
+    ctx.font = '24px sans-serif';
+    ctx.fillText('5 витков проживания  •  Телесные практики  •  Личный Путевой лист', 600, 400);
+    ctx.fillStyle = 'rgba(253, 246, 233, 0.85)';
+    ctx.font = '22px sans-serif';
+    ctx.fillText(SITE_DISPLAY_HOST, 600, 535);
+    canvas.toBlob(function(blob) {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'og_cover.jpg';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function() {
+        if (a.parentNode) document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 1500);
+    }, 'image/jpeg', 0.92);
+  };
+  img.src = 'img/horizon.jpg';
 }
+
 function openCardModal(mode, sharePlatform) {
-const cardMode = mode || 'personal';
-const existing = document.getElementById('journal-modal');
-if (existing) existing.remove();
-const overlay = document.createElement('div');
-overlay.id = 'journal-modal';
-overlay.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;overflow-y:auto;';
-const previewImg = document.createElement('img');
-previewImg.alt = cardMode === 'resistance' ? 'Карта моего сопротивления' : 'Путевой лист маршрута';
-previewImg.style.cssText = 'max-height:64vh;width:auto;max-width:100%;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,0.8);border:1px solid rgba(246,194,107,0.45);display:block;transition:max-height 0.3s ease;';
-const renderByMode = function(bgImg) {
-if (cardMode === 'resistance') return buildResistanceCardCanvas(bgImg);
-if (cardMode === 'public') return buildPublicArtifactCanvas(bgImg);
-return buildCleanJournalCanvas(bgImg);
-};
-let activeCanvas = renderByMode(null);
-previewImg.src = activeCanvas.toDataURL('image/png');
-const bgSrc = cardMode === 'resistance' ? 'img/obochina1.jpg' : 'img/horizon.jpg';
-const fileName = cardMode === 'resistance'
-? 'karta_soprotivleniya.png'
-: (cardMode === 'public' ? 'skvoz_tuman_artefakt.png' : 'putevoy_list.png');
-const tryApplyPhotoBg = function(bgImg) {
-try {
-const photoCanvas = renderByMode(bgImg);
-const url = photoCanvas.toDataURL('image/png');
-activeCanvas = photoCanvas;
-previewImg.src = url;
-} catch (e) {}
-};
-const cachedBg = preloadedImages[bgSrc];
-if (cachedBg && cachedBg.complete && cachedBg.naturalWidth > 0) {
-tryApplyPhotoBg(cachedBg);
-} else {
-const bgLoader = new Image();
-bgLoader.onload = function() {
-preloadedImages[bgSrc] = bgLoader;
-tryApplyPhotoBg(bgLoader);
-};
-bgLoader.src = bgSrc;
+  const cardMode = mode || 'personal';
+  const existing = document.getElementById('journal-modal');
+  if (existing) existing.remove();
+  const overlay = document.createElement('div');
+  overlay.id = 'journal-modal';
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;overflow-y:auto;';
+  const previewImg = document.createElement('img');
+  previewImg.alt = cardMode === 'resistance' ? 'Карта моего сопротивления' : 'Путевой лист маршрута';
+  previewImg.style.cssText = 'max-height:64vh;width:auto;max-width:100%;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,0.8);border:1px solid rgba(246,194,107,0.45);display:block;transition:max-height 0.3s ease;';
+  const renderByMode = function(bgImg) {
+    if (cardMode === 'resistance') return buildResistanceCardCanvas(bgImg);
+    if (cardMode === 'public') return buildPublicArtifactCanvas(bgImg);
+    return buildCleanJournalCanvas(bgImg);
+  };
+  let activeCanvas = renderByMode(null);
+  previewImg.src = activeCanvas.toDataURL('image/png');
+  const bgSrc = cardMode === 'resistance' ? 'img/obochina1.jpg' : 'img/horizon.jpg';
+  const fileName = cardMode === 'resistance'
+    ? 'karta_soprotivleniya.png'
+    : (cardMode === 'public' ? 'skvoz_tuman_artefakt.png' : 'putevoy_list.png');
+  const tryApplyPhotoBg = function(bgImg) {
+    try {
+      const photoCanvas = renderByMode(bgImg);
+      const url = photoCanvas.toDataURL('image/png');
+      activeCanvas = photoCanvas;
+      previewImg.src = url;
+    } catch (e) {}
+  };
+  const cachedBg = preloadedImages[bgSrc];
+  if (cachedBg && cachedBg.complete && cachedBg.naturalWidth > 0) {
+    tryApplyPhotoBg(cachedBg);
+  } else {
+    const bgLoader = new Image();
+    bgLoader.onload = function() {
+      preloadedImages[bgSrc] = bgLoader;
+      tryApplyPhotoBg(bgLoader);
+    };
+    bgLoader.src = bgSrc;
+  }
+  const hintText = document.createElement('div');
+  hintText.style.cssText = 'font-size:12.5px;color:#fde68a;margin-top:10px;text-align:center;opacity:0.92;max-width:420px;line-height:1.45;';
+  hintText.textContent = 'Нажми «📥 Сохранить картинку» или убери кнопки на 15 секунд, чтобы сделать чистый скриншот в Галерею 💛';
+  const btnRow = document.createElement('div');
+  btnRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;width:100%;max-width:440px;';
+  const screenshotModeBtn = document.createElement('button');
+  screenshotModeBtn.type = 'button';
+  screenshotModeBtn.className = 'btn gold-lit';
+  screenshotModeBtn.style.cssText = 'text-align:center;flex:1 1 100%;font-weight:600;';
+  screenshotModeBtn.textContent = '✨ Скрыть кнопки (для скриншота)';
+  let cleanModeTimer = null;
+  let isCleanMode = false;
+  const restoreModalControls = function() {
+    if (!isCleanMode) return;
+    isCleanMode = false;
+    if (cleanModeTimer) {
+      clearTimeout(cleanModeTimer);
+      cleanModeTimer = null;
+    }
+    previewImg.style.maxHeight = '64vh';
+    hintText.style.display = 'block';
+    btnRow.style.display = 'flex';
+  };
+  screenshotModeBtn.onclick = function(e) {
+    e.stopPropagation();
+    isCleanMode = true;
+    previewImg.style.maxHeight = '88vh';
+    hintText.style.display = 'none';
+    btnRow.style.display = 'none';
+    showComingSoonToast('Сделай скриншот экрана. Кнопки вернутся через 15 сек или при касании.');
+    cleanModeTimer = safeTimeout(restoreModalControls, 15000);
+  };
+  overlay.onclick = function() {
+    if (isCleanMode) {
+      restoreModalControls();
+    }
+  };
+  const backBtn = document.createElement('button');
+  backBtn.type = 'button';
+  backBtn.className = 'btn';
+  backBtn.style.cssText = 'text-align:center;flex:1 1 38%;';
+  backBtn.textContent = '← Вернуться';
+  backBtn.onclick = function() { overlay.remove(); };
+  const dlBtn = document.createElement('button');
+  dlBtn.type = 'button';
+  dlBtn.className = 'btn next-step-btn';
+  dlBtn.style.cssText = 'text-align:center;flex:1 1 56%;';
+  if (cardMode === 'public' && sharePlatform && sharePlatform !== 'copy') {
+    const labels = {
+      tg: '📤 Отправить в Telegram',
+      vk: '📤 Отправить ВКонтакте',
+      ok: '📤 Отправить в Одноклассники'
+    };
+    dlBtn.textContent = labels[sharePlatform] || '📤 Отправить';
+    dlBtn.onclick = function() {
+      sendArtifactToPlatform(sharePlatform, activeCanvas);
+    };
+  } else {
+    dlBtn.textContent = '📥 Сохранить картинку';
+    dlBtn.onclick = function() {
+      triggerCanvasDownload(activeCanvas, fileName);
+    };
+  }
+  btnRow.appendChild(screenshotModeBtn);
+  btnRow.appendChild(backBtn);
+  btnRow.appendChild(dlBtn);
+  if (cardMode !== 'public') {
+    const copyTextBtn = document.createElement('button');
+    copyTextBtn.type = 'button';
+    copyTextBtn.className = 'btn';
+    copyTextBtn.style.cssText = 'text-align:center;flex:1 1 100%;font-size:13px;padding:9px 12px;';
+    copyTextBtn.textContent = '📋 Скопировать записи текстом';
+    copyTextBtn.onclick = function() {
+      const plain = buildCardPlainText(cardMode);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(plain).then(function() {
+          showComingSoonToast('Все твои записи скопированы в буфер обмена 💛');
+        }).catch(function() {
+          showComingSoonToast('Нажми «✨ Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
+        });
+      } else {
+        showComingSoonToast('Нажми «✨ Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
+      }
+    };
+    btnRow.appendChild(copyTextBtn);
+  }
+  overlay.appendChild(previewImg);
+  overlay.appendChild(hintText);
+  overlay.appendChild(btnRow);
+  document.body.appendChild(overlay);
 }
-const hintText = document.createElement('div');
-hintText.style.cssText = 'font-size:12.5px;color:#fde68a;margin-top:10px;text-align:center;opacity:0.92;max-width:420px;line-height:1.45;';
-hintText.textContent = 'Нажми «📥 Сохранить картинку» или убери кнопки на 6 секунд, чтобы сделать чистый скриншот в Галерею 💛';
-const btnRow = document.createElement('div');
-btnRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;width:100%;max-width:440px;';
-const screenshotModeBtn = document.createElement('button');
-screenshotModeBtn.type = 'button';
-screenshotModeBtn.className = 'btn gold-lit';
-screenshotModeBtn.style.cssText = 'text-align:center;flex:1 1 100%;font-weight:600;';
-screenshotModeBtn.textContent = '✨ Скрыть кнопки (для скриншота)';
-let cleanModeTimer = null;
-let isCleanMode = false;
-const restoreModalControls = function() {
-if (!isCleanMode) return;
-isCleanMode = false;
-if (cleanModeTimer) {
-clearTimeout(cleanModeTimer);
-cleanModeTimer = null;
-}
-previewImg.style.maxHeight = '64vh';
-hintText.style.display = 'block';
-btnRow.style.display = 'flex';
-};
-screenshotModeBtn.onclick = function(e) {
-e.stopPropagation();
-isCleanMode = true;
-previewImg.style.maxHeight = '88vh';
-hintText.style.display = 'none';
-btnRow.style.display = 'none';
-showComingSoonToast('Сделай скриншот экрана. Кнопки вернутся через 6 сек или при касании.');
-cleanModeTimer = safeTimeout(restoreModalControls, 6000);
-};
-overlay.onclick = function() {
-if (isCleanMode) {
-restoreModalControls();
-}
-};
-const backBtn = document.createElement('button');
-backBtn.type = 'button';
-backBtn.className = 'btn';
-backBtn.style.cssText = 'text-align:center;flex:1 1 38%;';
-backBtn.textContent = '← Вернуться';
-backBtn.onclick = function() { overlay.remove(); };
-const dlBtn = document.createElement('button');
-dlBtn.type = 'button';
-dlBtn.className = 'btn next-step-btn';
-dlBtn.style.cssText = 'text-align:center;flex:1 1 56%;';
-if (cardMode === 'public' && sharePlatform && sharePlatform !== 'copy') {
-const labels = {
-tg: '📤 Отправить в Telegram',
-vk: '📤 Отправить ВКонтакте',
-ok: '📤 Отправить в Одноклассники'
-};
-dlBtn.textContent = labels[sharePlatform] || '📤 Отправить';
-dlBtn.onclick = function() {
-sendArtifactToPlatform(sharePlatform, activeCanvas);
-};
-} else {
-dlBtn.textContent = '📥 Сохранить картинку';
-dlBtn.onclick = function() {
-triggerCanvasDownload(activeCanvas, fileName);
-};
-}
-btnRow.appendChild(screenshotModeBtn);
-btnRow.appendChild(backBtn);
-btnRow.appendChild(dlBtn);
-if (cardMode !== 'public') {
-const copyTextBtn = document.createElement('button');
-copyTextBtn.type = 'button';
-copyTextBtn.className = 'btn';
-copyTextBtn.style.cssText = 'text-align:center;flex:1 1 100%;font-size:13px;padding:9px 12px;';
-copyTextBtn.textContent = '📋 Скопировать записи текстом';
-copyTextBtn.onclick = function() {
-const plain = buildCardPlainText(cardMode);
-if (navigator.clipboard && navigator.clipboard.writeText) {
-navigator.clipboard.writeText(plain).then(function() {
-showComingSoonToast('Все твои записи скопированы в буфер обмена 💛');
-}).catch(function() {
-showComingSoonToast('Нажми «✨ Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
-});
-} else {
-showComingSoonToast('Нажми «✨ Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
-}
-};
-btnRow.appendChild(copyTextBtn);
-}
-overlay.appendChild(previewImg);
-overlay.appendChild(hintText);
-overlay.appendChild(btnRow);
-document.body.appendChild(overlay);
-}
+
 function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxY) {
-const paragraphs = String(text || '').split('\n');
-for (let p = 0; p < paragraphs.length; p++) {
-const words = paragraphs[p].split(' ');
-let line = '';
-for (let n = 0; n < words.length; n++) {
-if (maxY && y >= maxY) return y;
-let word = words[n];
-if (!word) continue;
-while (ctx.measureText(word).width > maxWidth && word.length > 1) {
-if (line.trim().length > 0) {
-ctx.fillText(line.trim(), x, y);
-y += lineHeight;
-line = '';
-if (maxY && y >= maxY) return y;
+  const paragraphs = String(text || '').split('\n');
+  for (let p = 0; p < paragraphs.length; p++) {
+    const words = paragraphs[p].split(' ');
+    let line = '';
+    for (let n = 0; n < words.length; n++) {
+      if (maxY && y >= maxY) return y;
+      let word = words[n];
+      if (!word) continue;
+      while (ctx.measureText(word).width > maxWidth && word.length > 1) {
+        if (line.trim().length > 0) {
+          ctx.fillText(line.trim(), x, y);
+          y += lineHeight;
+          line = '';
+          if (maxY && y >= maxY) return y;
+        }
+        let fitLen = 1;
+        while (fitLen < word.length && ctx.measureText(word.slice(0, fitLen + 1)).width <= maxWidth) {
+          fitLen++;
+        }
+        ctx.fillText(word.slice(0, fitLen), x, y);
+        y += lineHeight;
+        word = word.slice(fitLen);
+        if (maxY && y >= maxY) return y;
+      }
+      const testLine = line + word + ' ';
+      if (ctx.measureText(testLine).width > maxWidth && line.trim().length > 0) {
+        ctx.fillText(line.trim(), x, y);
+        line = word + ' ';
+        y += lineHeight;
+      } else {
+        line = testLine;
+      }
+    }
+    if (line.trim().length > 0 && (!maxY || y < maxY)) {
+      ctx.fillText(line.trim(), x, y);
+      y += lineHeight;
+    }
+  }
+  return y;
 }
-let fitLen = 1;
-while (fitLen < word.length && ctx.measureText(word.slice(0, fitLen + 1)).width <= maxWidth) {
-fitLen++;
-}
-ctx.fillText(word.slice(0, fitLen), x, y);
-y += lineHeight;
-word = word.slice(fitLen);
-if (maxY && y >= maxY) return y;
-}
-const testLine = line + word + ' ';
-if (ctx.measureText(testLine).width > maxWidth && line.trim().length > 0) {
-ctx.fillText(line.trim(), x, y);
-line = word + ' ';
-y += lineHeight;
-} else {
-line = testLine;
-}
-}
-if (line.trim().length > 0 && (!maxY || y < maxY)) {
-ctx.fillText(line.trim(), x, y);
-y += lineHeight;
-}}
-return y;
-}
+
 function resetFullGame() {
-clearAllTimers();
-stopLoopSfx();
-fadeOutOneShotSfx(100);
-if (crossfadeTimer) {
-clearInterval(crossfadeTimer);
-crossfadeTimer = null;
+  clearAllTimers();
+  stopLoopSfx();
+  fadeOutOneShotSfx(100);
+  if (crossfadeTimer) {
+    clearInterval(crossfadeTimer);
+    crossfadeTimer = null;
+  }
+  clearBgLoopWatchers();
+  try {
+    localStorage.removeItem('loop_novel_save');
+  } catch (e) {}
+  document.body.classList.remove('light-mode');
+  const frost = document.getElementById('frost');
+  if (frost) {
+    frost.style.opacity = '0';
+    frost.style.backdropFilter = 'none';
+    frost.style.webkitBackdropFilter = 'none';
+    frost.style.boxShadow = '';
+    frost.className = 'frost-overlay';
+  }
+  const fx = document.getElementById('fx-layer');
+  if (fx) fx.className = 'fx-layer';
+  const wipeCanvas = document.getElementById('wipe-canvas');
+  const wipeHint = document.getElementById('wipe-hint');
+  if (wipeCanvas) {
+    wipeCanvas.style.display = 'none';
+    wipeCanvas.style.backdropFilter = 'none';
+    wipeCanvas.style.webkitBackdropFilter = 'none';
+  }
+  if (wipeHint) wipeHint.style.display = 'none';
+  const bgEl = document.getElementById('bg-image');
+  if (bgEl) bgEl.style.filter = '';
+  const restartBtn = document.getElementById('restart-btn');
+  if (restartBtn) restartBtn.classList.remove('gold-lit');
+  resetAudioSlotCleanly(document.getElementById('bg-audio-a'));
+  resetAudioSlotCleanly(document.getElementById('bg-audio-b'));
+  currentBgTrack = '';
+  pendingBgTrack = '';
+  stopHazard();
+  stopRainLoop();
+  gameState = Object.assign({}, DEFAULT_STATE, { journal: [] });
+  saveState();
+  goToScene('disclaimer');
 }
-clearBgLoopWatchers();
-try {
-localStorage.removeItem('loop_novel_save');
-} catch (e) {}
-document.body.classList.remove('light-mode');
-const frost = document.getElementById('frost');
-if (frost) {
-frost.style.opacity = '0';
-frost.style.backdropFilter = 'none';
-frost.style.webkitBackdropFilter = 'none';
-frost.style.boxShadow = '';
-frost.className = 'frost-overlay';
-}
-const fx = document.getElementById('fx-layer');
-if (fx) fx.className = 'fx-layer';
-const wipeCanvas = document.getElementById('wipe-canvas');
-const wipeHint = document.getElementById('wipe-hint');
-if (wipeCanvas) {
-wipeCanvas.style.display = 'none';
-wipeCanvas.style.backdropFilter = 'none';
-wipeCanvas.style.webkitBackdropFilter = 'none';
-}
-if (wipeHint) wipeHint.style.display = 'none';
-const bgEl = document.getElementById('bg-image');
-if (bgEl) bgEl.style.filter = '';
-const restartBtn = document.getElementById('restart-btn');
-if (restartBtn) restartBtn.classList.remove('gold-lit');
-resetAudioSlotCleanly(document.getElementById('bg-audio-a'));
-resetAudioSlotCleanly(document.getElementById('bg-audio-b'));
-currentBgTrack = '';
-pendingBgTrack = '';
-stopHazard();
-stopRainLoop();
-gameState = Object.assign({}, DEFAULT_STATE, { journal: [] });
-saveState();
-goToScene('disclaimer');
-}
+
 document.addEventListener('DOMContentLoaded', function() {
-initTelegramApp();
-const preloaderFallback = setTimeout(hidePreloader, 1800);
-const restartBtn = document.getElementById('restart-btn');
-if (restartBtn) {
-restartBtn.addEventListener('click', function() {
-if (!restartBtn.classList.contains('confirm-reset')) {
-restartBtn.classList.add('confirm-reset');
-restartBtn.textContent = 'Точно сбросить?';
-if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
-resetConfirmTimer = setTimeout(function() {
-restartBtn.classList.remove('confirm-reset');
-restartBtn.textContent = '↺ Заново';
-if (gameState.currentScene === 'ending') {
-restartBtn.classList.add('gold-lit');
-}
-}, 3000);
-return;
-}
-if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
-restartBtn.classList.remove('confirm-reset');
-restartBtn.textContent = '↺ Заново';
-resetFullGame();
-});
-}
-const soundToggle = document.getElementById('sound-toggle');
-if (soundToggle) {
-soundToggle.addEventListener('click', function() {
-soundEnabled = !soundEnabled;
-soundToggle.textContent = soundEnabled ? 'Звук: ВКЛ' : 'Звук: ВЫКЛ';
-const bg = getActiveBgAudio();
-if (soundEnabled) {
-initAudioContext();
-if (currentBgTrack) {
-if (bg && bg.src) {
-bg.volume = getTargetVolumeForTrack();
-attachSeamlessLoopWatcher(bg, currentBgTrack);
-bg.play().catch(function() {});
-} else {
-const trackToRestore = currentBgTrack;
-currentBgTrack = '';
-playBgMusic(trackToRestore);
-}
-}
-} else {
-if (crossfadeTimer) {
-clearInterval(crossfadeTimer);
-crossfadeTimer = null;
-}
-clearBgLoopWatchers();
-['bg-audio-a', 'bg-audio-b'].forEach(function(id) {
-const el = document.getElementById(id);
-if (el) el.pause();
-});
-stopHazard();
-stopRainLoop();
-stopLoopSfx();
-fadeOutOneShotSfx(100);
-stopHoldAudio();
-}
-});
-}
-const onFirstSceneReady = function() {
-clearTimeout(preloaderFallback);
-hidePreloader();
-};
-if (typeof STORY_SCENES !== 'undefined' && gameState.currentScene && Object.prototype.hasOwnProperty.call(STORY_SCENES, gameState.currentScene)) {
-goToScene(gameState.currentScene, onFirstSceneReady);
-} else if (typeof STORY_SCENES !== 'undefined') {
-goToScene('disclaimer', onFirstSceneReady);
-} else {
-onFirstSceneReady();
-}
+  initTelegramApp();
+  const preloaderFallback = setTimeout(hidePreloader, 1800);
+  const restartBtn = document.getElementById('restart-btn');
+  if (restartBtn) {
+    restartBtn.addEventListener('click', function() {
+      if (!restartBtn.classList.contains('confirm-reset')) {
+        restartBtn.classList.add('confirm-reset');
+        restartBtn.textContent = 'Точно сбросить?';
+        if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
+        resetConfirmTimer = setTimeout(function() {
+          restartBtn.classList.remove('confirm-reset');
+          restartBtn.textContent = '↺ Заново';
+          if (gameState.currentScene === 'ending') {
+            restartBtn.classList.add('gold-lit');
+          }
+        }, 3000);
+        return;
+      }
+      if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
+      restartBtn.classList.remove('confirm-reset');
+      restartBtn.textContent = '↺ Заново';
+      resetFullGame();
+    });
+  }
+  const soundToggle = document.getElementById('sound-toggle');
+  if (soundToggle) {
+    soundToggle.addEventListener('click', function() {
+      soundEnabled = !soundEnabled;
+      soundToggle.textContent = soundEnabled ? 'Звук: ВКЛ' : 'Звук: ВЫКЛ';
+      const bg = getActiveBgAudio();
+      if (soundEnabled) {
+        initAudioContext();
+        if (currentBgTrack) {
+          if (bg && bg.src) {
+            bg.volume = getTargetVolumeForTrack();
+            attachSeamlessLoopWatcher(bg, currentBgTrack);
+            bg.play().catch(function() {});
+          } else {
+            const trackToRestore = currentBgTrack;
+            currentBgTrack = '';
+            playBgMusic(trackToRestore);
+          }
+        }
+      } else {
+        if (crossfadeTimer) {
+          clearInterval(crossfadeTimer);
+          crossfadeTimer = null;
+        }
+        clearBgLoopWatchers();
+        ['bg-audio-a', 'bg-audio-b'].forEach(function(id) {
+          const el = document.getElementById(id);
+          if (el) el.pause();
+        });
+        stopHazard();
+        stopRainLoop();
+        stopLoopSfx();
+        fadeOutOneShotSfx(100);
+        stopHoldAudio();
+      }
+    });
+  }
+  const onFirstSceneReady = function() {
+    clearTimeout(preloaderFallback);
+    hidePreloader();
+  };
+  if (typeof STORY_SCENES !== 'undefined' && gameState.currentScene && Object.prototype.hasOwnProperty.call(STORY_SCENES, gameState.currentScene)) {
+    goToScene(gameState.currentScene, onFirstSceneReady);
+  } else if (typeof STORY_SCENES !== 'undefined') {
+    goToScene('disclaimer', onFirstSceneReady);
+  } else {
+    onFirstSceneReady();
+  }
 });
