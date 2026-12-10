@@ -126,6 +126,7 @@ body {
   background: radial-gradient(circle at center, rgba(226, 232, 240, 0.55) 15%, rgba(237, 242, 247, 0.92) 90%);
   box-shadow: inset 0 0 110px 55px rgba(255, 255, 255, 0.85);
 }
+
 .fx-layer {
   position: fixed;
   top: 0;
@@ -308,7 +309,7 @@ body {
   background: rgba(10, 15, 14, 0.52);
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 14px;
-  padding: 9px 13px;
+  padding: 9px 11px;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   position: sticky;
@@ -322,13 +323,13 @@ body {
   font-size: 10.5px;
   line-height: 1.35;
   text-transform: uppercase;
-  letter-spacing: 0.9px;
+  letter-spacing: 0.7px;
   color: #b8ccc7;
   margin-bottom: 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 #chapter-title {
@@ -340,8 +341,25 @@ body {
 .header-controls {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 5px;
   flex-shrink: 0;
+  font-size: 10.5px;
+}
+
+#pause-btn {
+  cursor: pointer;
+  color: #fefcbf;
+  background: rgba(236, 201, 75, 0.14);
+  border: 1px solid rgba(236, 201, 75, 0.42);
+  padding: 3px 6px;
+  border-radius: 7px;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+#pause-btn:hover, #pause-btn:active {
+  background: rgba(236, 201, 75, 0.28);
+  border-color: #ecc94b;
 }
 
 #restart-btn {
@@ -349,9 +367,10 @@ body {
   color: #cbd5e0;
   opacity: 0.85;
   transition: all 0.25s ease;
-  padding: 4px 8px;
-  border-radius: 8px;
+  padding: 3px 6px;
+  border-radius: 7px;
   border: 1px solid transparent;
+  white-space: nowrap;
 }
 
 #restart-btn:hover {
@@ -385,7 +404,8 @@ body.light-mode #restart-btn.confirm-reset {
 #sound-toggle {
   cursor: pointer;
   color: var(--accent-color);
-  padding: 4px 6px;
+  padding: 3px 5px;
+  white-space: nowrap;
 }
 
 .bars {
@@ -709,6 +729,7 @@ body.light-mode #restart-btn.confirm-reset {
   color: #fefcbf;
   box-shadow: 0 0 18px rgba(236, 201, 75, 0.25);
 }
+
 .scale-box {
   background: rgba(12, 18, 17, 0.66);
   border: 1px solid rgba(236, 201, 75, 0.38);
@@ -1145,15 +1166,15 @@ body.light-mode .ambient-fog {
 body.light-mode .dashboard,
 body.light-mode .text-chunk,
 body.light-mode .scale-box {
-  background: rgba(34, 27, 19, 0.52);
-  border-color: rgba(246, 194, 107, 0.32);
+  background: rgba(28, 22, 15, 0.74);
+  border-color: rgba(246, 194, 107, 0.38);
   color: #fdf6e9;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.38);
 }
 
 body.light-mode .voice-msg {
-  background: rgba(246, 194, 107, 0.18);
-  border-color: rgba(246, 194, 107, 0.48);
+  background: rgba(246, 194, 107, 0.22);
+  border-color: rgba(246, 194, 107, 0.52);
   border-left-color: #f6c26b;
   color: #fef3c7;
 }
@@ -1169,47 +1190,220 @@ body.light-mode .scale-seg.selected {
 }
 
 body.light-mode .btn {
-  background-color: rgba(42, 33, 23, 0.64);
-  border-color: rgba(246, 194, 107, 0.36);
+  background-color: rgba(42, 33, 23, 0.72);
+  border-color: rgba(246, 194, 107, 0.42);
   color: #fdf6e9;
 }
 
 body.light-mode .btn.next-step-btn {
-  background-color: rgba(54, 42, 26, 0.72);
-  border-color: rgba(246, 194, 107, 0.52);
+  background-color: rgba(54, 42, 26, 0.78);
+  border-color: rgba(246, 194, 107, 0.56);
   color: #fef3c7;
 }
 
 body.light-mode .btn:hover:not(:disabled) {
-  background-color: rgba(246, 194, 107, 0.26);
+  background-color: rgba(246, 194, 107, 0.28);
   border-color: #f6c26b;
 }
 
-body.light-mode .btn.gold-lit {background-color: rgba(84, 62, 24, 0.76);
-border-color: #f6c26b;
-color: #fef3c7;
-box-shadow: 0 0 16px rgba(246, 194, 107, 0.25);
+body.light-mode .btn.gold-lit {
+  background-color: rgba(84, 62, 24, 0.82);
+  border-color: #f6c26b;
+  color: #fef3c7;
+  box-shadow: 0 0 16px rgba(246, 194, 107, 0.28);
 }
+
 body.light-mode .btn.btn-filling {
-border-color: rgba(246, 194, 107, 0.75);
-background-image: linear-gradient(90deg, rgba(246, 194, 107, 0.48) 0%, rgba(253, 230, 138, 0.34) 100%) !important;
+  border-color: rgba(246, 194, 107, 0.75);
+  background-image: linear-gradient(90deg, rgba(246, 194, 107, 0.48) 0%, rgba(253, 230, 138, 0.34) 100%) !important;
 }
+
 .browser-help {
-  margin-bottom: 12px;
-  padding: 10px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 8px;
-  color: #fff;
-  background: rgba(0, 0, 0, 0.45);
-  font-size: 14px;
+  position: relative;
+  z-index: 35;
+  pointer-events: auto;
+  margin-bottom: 10px;
+  padding: 9px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 12px;
+  color: #f0f4f3;
+  background: rgba(10, 15, 14, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 13px;
 }
 
 .browser-help summary {
   cursor: pointer;
   font-weight: 600;
+  color: #fde68a;
+  user-select: none;
 }
 
 .browser-help p {
   margin: 8px 0 0;
+  line-height: 1.48;
+}
+
+.browser-help-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.browser-help-copy-btn {
+  flex: 1;
+  background: rgba(236, 201, 75, 0.2);
+  border: 1px solid rgba(236, 201, 75, 0.55);
+  color: #fefcbf;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: center;
+}
+
+.browser-help-copy-btn:active {
+  background: rgba(236, 201, 75, 0.36);
+}
+
+.browser-help-close-btn {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #e2e8f0;
+  padding: 8px 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: center;
+}
+
+.browser-help-close-btn:active {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.pause-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 520px;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 150;
+  background: rgba(255, 250, 240, 0.18);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+  animation: chunkFade 0.35s ease;
+}
+
+.pause-modal-card {
+  width: 100%;
+  max-width: 440px;
+  background: rgba(255, 252, 246, 0.84);
+  border: 1.5px solid rgba(214, 174, 102, 0.72);
+  border-radius: 18px;
+  padding: 18px 16px;
+  box-shadow: 0 12px 36px rgba(35, 28, 18, 0.24);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pause-modal-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  color: #8c6222;
+  text-align: center;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(180, 138, 68, 0.28);
+}
+
+.pause-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14.5px;
   line-height: 1.5;
+  color: #2b241c;
+}
+
+.pause-support-box {
+  background: rgba(246, 232, 202, 0.72);
+  border: 1px solid rgba(196, 148, 72, 0.52);
+  border-radius: 12px;
+  padding: 11px 12px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #2b241c;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pause-phone-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(180, 134, 58, 0.6);
+  color: #2b241c;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.pause-phone-btn:active {
+  background: rgba(246, 194, 107, 0.45);
+}
+
+.pause-modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.pause-modal-card .btn {
+  background-color: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(180, 140, 74, 0.45);
+  color: #2b241c;
+  text-shadow: none;
+  font-weight: 500;
+}
+
+.pause-modal-card .btn:hover:not(:disabled),
+.pause-modal-card .btn:active:not(:disabled) {
+  background-color: rgba(246, 214, 152, 0.55);
+  border-color: #b88428;
+}
+
+.pause-modal-card .btn.next-step-btn {
+  background-color: rgba(56, 142, 132, 0.16);
+  border-color: rgba(44, 122, 114, 0.55);
+  color: #1d4e49;
+  font-weight: 600;
+}
+
+.pause-modal-card .btn.gold-lit {
+  background-color: rgba(246, 194, 107, 0.34);
+  border-color: #c68b2c;
+  color: #4a320a;
+  box-shadow: none;
+  font-weight: 600;
 }

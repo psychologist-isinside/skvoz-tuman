@@ -19,6 +19,7 @@ let activeOneShotSfx = null;
 let sfxFadeTimer = null;
 let resetConfirmTimer = null;
 let isTransitionLocked = false;
+let isGamePaused = false;
 const preloadedImages = {};
 const preloadedAudio = {};
 const preloadedMusicBlobs = {};
@@ -43,7 +44,7 @@ const NEXT_MUSIC_MAP = {
 };
 
 function preloadMusicInBackground(src) {
-  if (!src || Object.prototype.hasOwnProperty.call(preloadedMusicBlobs, src)) return;
+  if (!src || window.location.protocol === 'file:' || Object.prototype.hasOwnProperty.call(preloadedMusicBlobs, src)) return;
   preloadedMusicBlobs[src] = 'loading';
   try {
     fetch(src)
@@ -126,6 +127,7 @@ function initTelegramApp() {
     }
   } catch (e) {}
 }
+
 function initAudioContext() {
   try {
     if (!audioCtx) {
@@ -136,7 +138,7 @@ function initAudioContext() {
       audioCtx.resume().catch(function() {});
     }
   } catch (e) {}
-  if (pendingBgTrack && soundEnabled) {
+  if (pendingBgTrack && soundEnabled && !isGamePaused) {
     const trackToStart = pendingBgTrack;
     pendingBgTrack = '';
     playBgMusic(trackToStart, 0, false, currentTrackTargetVol);
@@ -181,7 +183,7 @@ function getTargetVolumeForTrack() {
 function smoothAdjustBgVolume(targetVol, durationMs) {
   currentTrackTargetVol = targetVol;
   const bg = getActiveBgAudio();
-  if (!bg || !soundEnabled || bg.paused || crossfadeTimer) return;
+  if (!bg || !soundEnabled || isGamePaused || bg.paused || crossfadeTimer) return;
   if (bgVolFadeTimer) {
     clearInterval(bgVolFadeTimer);
     bgVolFadeTimer = null;
@@ -192,7 +194,7 @@ function smoothAdjustBgVolume(targetVol, durationMs) {
   bgVolFadeTimer = setInterval(function() {
     const elapsed = performance.now() - startTime;
     const progress = Math.min(1, elapsed / dur);
-    if (soundEnabled && !bg.paused) {
+    if (soundEnabled && !isGamePaused && !bg.paused) {
       bg.volume = Math.max(0, startVol + (targetVol - startVol) * progress);
     }
     if (progress >= 1) {
@@ -233,7 +235,7 @@ function attachSeamlessLoopWatcher(audioEl, src) {
   audioEl.dataset.loopTriggered = '';
 
   audioEl.ontimeupdate = function() {
-    if (!soundEnabled || currentBgTrack !== src) return;
+    if (!soundEnabled || isGamePaused || currentBgTrack !== src) return;
     if (audioEl.dataset.loopTriggered === '1') return;
     const dur = audioEl.duration;
     if (dur && isFinite(dur) && dur > 6) {
@@ -246,13 +248,14 @@ function attachSeamlessLoopWatcher(audioEl, src) {
   };
 
   audioEl.onended = function() {
-    if (!soundEnabled || currentBgTrack !== src) return;
+    if (!soundEnabled || isGamePaused || currentBgTrack !== src) return;
     if (audioEl.dataset.loopTriggered !== '1') {
       audioEl.dataset.loopTriggered = '1';
       playBgMusic(src, 2200, true, currentTrackTargetVol);
     }
   };
 }
+
 function fadeOutAllBgMusic(durationMs) {
   if (crossfadeTimer) {
     clearInterval(crossfadeTimer);
@@ -307,7 +310,7 @@ function playBgMusic(src, customDurationMs, forceRestartLoop, customVolume) {
 
   currentTrackTargetVol = nextTargetVol;
 
-  if (!soundEnabled) {
+  if (!soundEnabled || isGamePaused) {
     currentBgTrack = src;
     return;
   }
@@ -369,7 +372,7 @@ function playBgMusic(src, customDurationMs, forceRestartLoop, customVolume) {
     const smoothIn = Math.sin(progress * Math.PI * 0.5);
     const smoothOut = Math.cos(progress * Math.PI * 0.5);
 
-    if (soundEnabled && isLoopCrossfade) {
+    if (soundEnabled && !isGamePaused && isLoopCrossfade) {
       incomingEl.volume = Math.min(targetVol, targetVol * smoothIn);
     }
     if (outgoingEl && outStartVol > 0) {
@@ -383,16 +386,17 @@ function playBgMusic(src, customDurationMs, forceRestartLoop, customVolume) {
     }
   }, stepMs);
 }
+
 function duckBgMusic(isDucked) {
   const bg = getActiveBgAudio();
-  if (!bg || !soundEnabled || crossfadeTimer) return;
+  if (!bg || !soundEnabled || isGamePaused || crossfadeTimer) return;
   const baseVol = getTargetVolumeForTrack();
   bg.volume = isDucked ? baseVol * 0.22 : baseVol;
 }
 
 function startLoopSfx(src) {
   stopLoopSfx(500);
-  if (!soundEnabled || !src) return;
+  if (!soundEnabled || isGamePaused || !src) return;
   try {
     const audio = getCachedOrNewAudio(src);
     audio.loop = true;
@@ -408,7 +412,7 @@ function startLoopSfx(src) {
       step++;
       const progress = Math.min(1, step / steps);
       try {
-        if (activeLoopSfx === audio && soundEnabled) {
+        if (activeLoopSfx === audio && soundEnabled && !isGamePaused) {
           audio.volume = targetVol * Math.sin(progress * Math.PI * 0.5);
         }
       } catch (e) {}
@@ -495,7 +499,7 @@ function fadeOutOneShotSfx(durationMs) {
 
 function startHoldAudio(src) {
   stopHoldAudio();
-  if (!soundEnabled || !src) return;
+  if (!soundEnabled || isGamePaused || !src) return;
   try {
     const audio = getCachedOrNewAudio(src);
     audio.loop = true;
@@ -513,13 +517,14 @@ function stopHoldAudio() {
   } catch (e) {}
   activeHoldAudio = null;
 }
+
 function playSfx(pathOrArray, onCompleteCallback, onDurationKnown) {
   if (!pathOrArray) {
     if (typeof onCompleteCallback === 'function') onCompleteCallback();
     return;
   }
 
-  if (!soundEnabled) {
+  if (!soundEnabled || isGamePaused) {
     if (typeof onCompleteCallback === 'function') onCompleteCallback();
     return;
   }
@@ -632,7 +637,7 @@ function playSfx(pathOrArray, onCompleteCallback, onDurationKnown) {
 }
 
 function playRoofRainDrop() {
-  if (!soundEnabled || !audioCtx || !rainLoopState) return;
+  if (!soundEnabled || isGamePaused || !audioCtx || !rainLoopState) return;
   const now = audioCtx.currentTime;
   const dur = 0.045;
   const bufferSize = Math.floor(audioCtx.sampleRate * dur);
@@ -659,9 +664,10 @@ function playRoofRainDrop() {
   gain.connect(audioCtx.destination);
   src.start(now);
 }
+
 function startRainLoop() {
   stopRainLoop();
-  if (!soundEnabled) return;
+  if (!soundEnabled || isGamePaused) return;
   initAudioContext();
   if (!audioCtx) return;
   hazardVolume = 0.04;
@@ -695,7 +701,7 @@ function startRainLoop() {
   gain.connect(audioCtx.destination);
   noise.start(now);
   const dropTimer = setInterval(function() {
-    if (!rainLoopState || !soundEnabled) return;
+    if (!rainLoopState || !soundEnabled || isGamePaused) return;
     playRoofRainDrop();
     if (Math.random() > 0.4) {
       setTimeout(playRoofRainDrop, 90 + Math.random() * 140);
@@ -726,7 +732,7 @@ function stopRainLoop() {
 }
 
 function playSynthEffect(type) {
-  if (!soundEnabled) return;
+  if (!soundEnabled || isGamePaused) return;
   initAudioContext();
   if (!audioCtx) return;
   const now = audioCtx.currentTime;
@@ -886,7 +892,6 @@ function playSynthEffect(type) {
     });
   }
 }
-
 function clearAllTimers() {
   activeTimeouts.forEach(function(id) { clearTimeout(id); });
   activeTimeouts = new Array();
@@ -927,6 +932,7 @@ function stopHazard() {
   const hazardEl = document.getElementById('hazard');
   if (hazardEl) hazardEl.classList.remove('hazard-active');
 }
+
 const JOURNAL_META = new Array(
   {
     id: 'note_1',
@@ -1001,11 +1007,26 @@ function escapeHTML(str) {
   return div.innerHTML;
 }
 
+function getOrderedJournalEntries() {
+  const orderMap = {};
+  JOURNAL_META.forEach(function(meta, idx) {
+    orderMap[meta.id] = idx;
+  });
+  return (gameState.journal || new Array())
+    .filter(function(item) {
+      return item && item.answer && item.answer.trim().length > 0;
+    })
+    .slice()
+    .sort(function(a, b) {
+      const idxA = Object.prototype.hasOwnProperty.call(orderMap, a.id) ? orderMap[a.id] : 99;
+      const idxB = Object.prototype.hasOwnProperty.call(orderMap, b.id) ? orderMap[b.id] : 99;
+      return idxA - idxB;
+    });
+}
+
 function getSkippedJournalItems() {
   const answeredIds = new Set(
-    (gameState.journal || new Array())
-      .filter(function(item) { return item && item.answer && item.answer.trim().length > 0; })
-      .map(function(item) { return item.id; })
+    getOrderedJournalEntries().map(function(item) { return item.id; })
   );
   return JOURNAL_META.filter(function(meta) {
     return !answeredIds.has(meta.id);
@@ -1013,9 +1034,7 @@ function getSkippedJournalItems() {
 }
 
 function buildEndingReflectionParts() {
-  const totalNotes = (gameState.journal || new Array()).filter(function(item) {
-    return item && item.answer && item.answer.trim().length > 0;
-  }).length;
+  const totalNotes = getOrderedJournalEntries().length;
 
   if (totalNotes >= 4) {
     return {
@@ -1091,6 +1110,7 @@ function formatText(rawText) {
   text = text.split('undefined').join('').trim();
   return text;
 }
+
 function addJournalEntry(question, answer, journalId) {
   const cleanQ = formatText(question).replace(/:$/, '').trim();
   const cleanA = (answer || '').trim();
@@ -1102,6 +1122,7 @@ function addJournalEntry(question, answer, journalId) {
     return (journalId && item.id === journalId) || item.question === cleanQ;
   });
   if (existingIndex >= 0) {
+    gameState.journal[existingIndex].id = journalId || gameState.journal[existingIndex].id || '';
     gameState.journal[existingIndex].question = cleanQ;
     gameState.journal[existingIndex].answer = cleanA;
   } else {
@@ -1177,6 +1198,10 @@ function restoreSceneVisualState(sceneId) {
   const existingModal = document.getElementById('journal-modal');
   if (existingModal) existingModal.remove();
 
+  const existingPause = document.getElementById('pause-modal');
+  if (existingPause) existingPause.remove();
+  isGamePaused = false;
+
   const bgEl = document.getElementById('bg-image');
   if (bgEl) {
     bgEl.style.filter = '';
@@ -1239,6 +1264,7 @@ function setBackgroundImage(imgSrc, onReady) {
   };
   tester.src = imgSrc;
 }
+
 function applySceneEffect(effectName) {
   if (!effectName) return;
   const frost = document.getElementById('frost');
@@ -1433,7 +1459,10 @@ function goToScene(sceneId, onSceneReady) {
   clearAllTimers();
   fadeOutOneShotSfx(300);
   restoreSceneVisualState(sceneId);
+  const browserHelpEl = document.getElementById('browser-help');
+  if (browserHelpEl) browserHelpEl.open = false;
   gameState.currentScene = sceneId;
+
   if (sceneId === 'ending' && !gameState.completedAt) {
     gameState.completedAt = Date.now();
   }
@@ -1470,6 +1499,7 @@ function goToScene(sceneId, onSceneReady) {
     onSceneReady();
   }
 }
+
 function createTextChunk(rawText, isAuthorBox, authorPromptText, hasSoundCheck) {
   const card = document.createElement('div');
   card.className = 'text-chunk';
@@ -1636,6 +1666,7 @@ function renderDisclaimerSlider(scene, textContainer, choicesContainer) {
   });
   updateSlide(0);
 }
+
 function renderCurrentStep() {
   const scene = STORY_SCENES[gameState.currentScene];
   const textContainer = document.getElementById('story-text');
@@ -1709,35 +1740,30 @@ function renderCurrentStep() {
 
       if (step.waitForVoice && step.sfx) {
         if (!soundEnabled) {
-          playSfx(step.sfx);
+          nextBtn.style.display = 'block';
           return;
         }
-        const initialMs = step.reflectiveDelay || 9000;
-        nextBtn.style.setProperty('--fill-duration', (initialMs / 1000) + 's');
-        nextBtn.classList.add('btn-filling');
-
-        let unlocked = false;
-        const unlockBtn = function() {
-          if (unlocked) return;
-          unlocked = true;
-          nextBtn.classList.remove('btn-filling');
+        nextBtn.style.display = 'none';
+        const fallbackMs = step.reflectiveDelay || 9000;
+        let revealed = false;
+        const revealBtn = function() {
+          if (revealed) return;
+          revealed = true;
+          nextBtn.style.display = 'block';
+          nextBtn.style.animation = 'chunkFade 0.45s ease';
         };
 
-        let safetyTimer = safeTimeout(unlockBtn, initialMs + 2500);
+        let safetyTimer = safeTimeout(revealBtn, fallbackMs + 2500);
         playSfx(
           step.sfx,
           function() {
             clearTimeout(safetyTimer);
-            unlockBtn();
+            revealBtn();
           },
           function(realDurationMs) {
-            if (unlocked || !realDurationMs || realDurationMs <= 0) return;
+            if (revealed || !realDurationMs || realDurationMs <= 0) return;
             clearTimeout(safetyTimer);
-            safetyTimer = safeTimeout(unlockBtn, realDurationMs + 1500);
-            nextBtn.classList.remove('btn-filling');
-            void nextBtn.offsetWidth;
-            nextBtn.style.setProperty('--fill-duration', (realDurationMs / 1000) + 's');
-            nextBtn.classList.add('btn-filling');
+            safetyTimer = safeTimeout(revealBtn, realDurationMs + 1500);
           }
         );
       } else {
@@ -1788,7 +1814,6 @@ function renderCurrentStep() {
     renderShareFooter(choicesContainer);
   }
 }
-
 function wrapParagraphs(htmlOrText) {
   if (!htmlOrText || typeof htmlOrText !== 'string') return '';
   const lt = String.fromCharCode(60);
@@ -1877,8 +1902,12 @@ function sharePublicArtifact(platform) {
     return;
   }
   if (platform === 'vk') {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(p.text).catch(function() {});
+    }
+    showComingSoonToast('Текст рекомендации скопирован — вставьте его в пост ВК 💛');
     const vkShareBase = ['https:', '', 'vk.com', 'share.php'].join('/');
-    openExternalUrl(vkShareBase + '?url=' + encodedUrl + '&title=' + encodeURIComponent(p.title) + '&comment=' + encodedText);
+    openExternalUrl(vkShareBase + '?url=' + encodedUrl);
     return;
   }
   if (platform === 'ok') {
@@ -1886,6 +1915,7 @@ function sharePublicArtifact(platform) {
     openExternalUrl(okShareBase + '?url=' + encodedUrl + '&title=' + encodeURIComponent(p.title) + '&description=' + encodedText);
   }
 }
+
 function createSvgIcon(pathD, isStroke) {
   const ns = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
   const svg = document.createElementNS(ns, 'svg');
@@ -1969,9 +1999,7 @@ function renderShareFooter(container) {
 
 function renderChoices(scene, container) {
   if (!Array.isArray(scene.choices)) return;
-  const totalNotes = (gameState.journal || new Array()).filter(function(item) {
-    return item && item.answer && item.answer.trim().length > 0;
-  }).length;
+  const totalNotes = getOrderedJournalEntries().length;
   const skippedCount = getSkippedJournalItems().length;
 
   scene.choices.forEach(function(choice) {
@@ -2060,6 +2088,7 @@ function buildProgressDotsRow(totalCount, currentIdx) {
   }
   return row;
 }
+
 function buildScaleGridElement(initialValue, onSelect) {
   const box = document.createElement('div');
   box.className = 'scale-box';
@@ -2307,6 +2336,7 @@ function renderPractice(scene, container) {
     renderJournalInputBlock(scene, container);
     return;
   }
+
   if (type === 'grounding') {
     const tasks = new Array(
       {
@@ -2524,6 +2554,7 @@ function renderPractice(scene, container) {
     container.appendChild(btn);
     return;
   }
+
   if (type === 'toggles') {
     const items = new Array(
       {
@@ -2701,6 +2732,7 @@ function renderPractice(scene, container) {
     };
     return;
   }
+
   if (type === 'wipe_glass') {
     const canvas = document.getElementById('wipe-canvas');
     const hint = document.getElementById('wipe-hint');
@@ -2879,6 +2911,7 @@ function renderPractice(scene, container) {
     renderCurrentManifestPhrase();
   }
 }
+
 function truncateCardAnswer(str, maxChars) {
   const clean = String(str || '').replace(/\s+/g, ' ').trim();
   if (clean.length <= maxChars) return clean;
@@ -2927,8 +2960,8 @@ function buildCleanJournalCanvas(bgImg) {
   ctx.fillText('ПУТЕВОЙ ЛИСТ МАРШРУТА', 540, 210, 860);
   ctx.fillStyle = '#fde68a';
   ctx.font = '26px sans-serif';
-  const SafeSymbol = truncateCardAnswer(gameState.artifact || 'артефакт памяти', 46);
-  ctx.fillText('Символ пути: ' + SafeSymbol, 540, 265, 860);
+  const safeSymbol = truncateCardAnswer(gameState.artifact || 'артефакт памяти', 46);
+  ctx.fillText('Символ пути: ' + safeSymbol, 540, 265, 860);
   ctx.fillStyle = 'rgba(246, 194, 107, 0.14)';
   ctx.fillRect(110, 300, 860, 114);
   ctx.strokeStyle = 'rgba(246, 194, 107, 0.35)';
@@ -2941,7 +2974,7 @@ function buildCleanJournalCanvas(bgImg) {
   ctx.font = '23px sans-serif';
   const startGoal = truncateCardAnswer(gameState.goal ? gameState.goal : 'путь к новой жизни и мечтам', 48);
   ctx.fillText('Точка старта: ' + startGoal, 540, 390, 820);
-  const entries = gameState.journal.slice(0, 4).map(function(entry) {
+  const entries = getOrderedJournalEntries().slice(0, 4).map(function(entry) {
     return {
       question: entry.question,
       answer: truncateCardAnswer(entry.answer, 220)
@@ -2992,6 +3025,7 @@ function buildCleanJournalCanvas(bgImg) {
   ctx.fillText('СКВОЗЬ ТУМАН • ' + SITE_DISPLAY_HOST, 540, 1796, 860);
   return canvas;
 }
+
 function buildResistanceCardCanvas(bgImg) {
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
@@ -3028,366 +3062,512 @@ function buildResistanceCardCanvas(bgImg) {
     y += 30;
   });
   if (y < maxY - 120) {
-    y += 16;
-    ctx.fillStyle = 'rgba(144, 205, 244, 0.14)';
-    ctx.fillRect(110, y, 860, 175);
-    ctx.strokeStyle = 'rgba(144, 205, 244, 0.35)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(110, y, 860, 175);
-    ctx.fillStyle = '#fefcbf';
-    ctx.font = '24px sans-serif';
-    wrapCanvasText(
-      ctx,
-      'Сопротивление — это не ошибка и не слабость. Это сигнал, что здесь пока нужна особая нежность к себе. Ты можешь вернуться к этим вопросам позже, когда почувствуешь опору.',
-      135,
-      y + 44,
-      810,
-      34,
-      maxY
-    );
-  }
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#bee3f8';
-  ctx.font = 'bold 23px sans-serif';
-  ctx.fillText('Telegram автора: @psychologist_is_inside', 540, 1756, 860);
-  ctx.fillStyle = 'rgba(226, 232, 240, 0.8)';
-  ctx.font = '21px sans-serif';
-  ctx.fillText('СКВОЗЬ ТУМАН • ' + SITE_DISPLAY_HOST, 540, 1796, 860);
-  return canvas;
+    y+= 16;
+ctx.fillStyle = 'rgba(144, 205, 244, 0.14)';
+ctx.fillRect(110, y, 860, 175);
+ctx.strokeStyle = 'rgba(144, 205, 244, 0.35)';
+ctx.lineWidth = 2;
+ctx.strokeRect(110, y, 860, 175);
+ctx.fillStyle = '#fefcbf';
+ctx.font = '24px sans-serif';
+wrapCanvasText(
+ctx,
+'Сопротивление — это не ошибка и не слабость. Это сигнал, что здесь пока нужна особая нежность к себе. Ты можешь вернуться к этим вопросам позже, когда почувствуешь опору.',
+135,
+y + 44,
+810,
+34,
+maxY
+);
 }
-
+ctx.textAlign = 'center';
+ctx.fillStyle = '#bee3f8';
+ctx.font = 'bold 23px sans-serif';
+ctx.fillText('Telegram автора: @psychologist_is_inside', 540, 1756, 860);
+ctx.fillStyle = 'rgba(226, 232, 240, 0.8)';
+ctx.font = '21px sans-serif';
+ctx.fillText('СКВОЗЬ ТУМАН • ' + SITE_DISPLAY_HOST, 540, 1796, 860);
+return canvas;
+}
 function buildCardPlainText(cardMode) {
-  const dateStr = new Date().toLocaleDateString('ru-RU');
-  if (cardMode === 'resistance') {
-    const skipped = getSkippedJournalItems();
-    const lines = new Array(
-      'КАРТА МОЕГО СОПРОТИВЛЕНИЯ • ' + dateStr,
-      'Темы, которые психика пока оставила за закрытой дверью:'
-    );
-    skipped.forEach(function(item, idx) {
-      lines.push((idx + 1) + '. ' + item.title + ': «' + item.prompt + '»');
-    });
-    return lines.join('\n');
-  }
-  const lines = new Array(
-    'ПУТЕВОЙ ЛИСТ МАРШРУТА «СКВОЗЬ ТУМАН» • ' + dateStr,
-    'Символ пути: ' + (gameState.artifact || 'артефакт памяти'),
-    'Личный Ресурс: 100% • Зажим: 0%'
-  );
-  (gameState.journal || new Array()).forEach(function(entry, idx) {
-    lines.push((idx + 1) + '. ' + entry.question + ': ' + entry.answer);
-  });
-  return lines.join('\n');
+const dateStr = new Date().toLocaleDateString('ru-RU');
+if (cardMode === 'resistance') {
+const skipped = getSkippedJournalItems();
+const lines = new Array(
+'КАРТА МОЕГО СОПРОТИВЛЕНИЯ • ' + dateStr,
+'Темы, которые психика пока оставила за закрытой дверью:'
+);
+skipped.forEach(function(item, idx) {
+lines.push((idx + 1) + '. ' + item.title + ': «' + item.prompt + '»');
+});
+return lines.join('\n');
 }
-
+const lines = new Array(
+'ПУТЕВОЙ ЛИСТ МАРШРУТА «СКВОЗЬ ТУМАН» • ' + dateStr,
+'Символ пути: ' + (gameState.artifact || 'артефакт памяти'),
+'Личный Ресурс: 100% • Зажим: 0%'
+);
+getOrderedJournalEntries().forEach(function(entry, idx) {
+lines.push((idx + 1) + '. ' + entry.question + ': ' + entry.answer);
+});
+return lines.join('\n');
+}
+function triggerFallbackLinkDownload(blob, fileName) {
+try {
+const blobUrl = URL.createObjectURL(blob);
+const link = document.createElement('a');
+link.href = blobUrl;
+link.download = fileName;
+link.style.display = 'none';
+document.body.appendChild(link);
+link.click();
+safeTimeout(function() {
+if (link.parentNode) document.body.removeChild(link);
+URL.revokeObjectURL(blobUrl);
+}, 2500);
+showComingSoonToast('Если файл не сохранился автоматически — нажми «📸 Скрыть кнопки (для скриншота)» 💛');
+} catch (e) {
+showComingSoonToast('Нажми «📸 Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
+}
+}
 function downloadCardCanvas(canvas, customFileName) {
-  const fileName = customFileName || 'skvoz_tuman_karta.png';
-  if (typeof canvas.toBlob !== 'function') {
-    showComingSoonToast('Нажми «📸 Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
-    return;
-  }
-
-  canvas.toBlob(function(blob) {
-    if (!blob) {
-      showComingSoonToast('Нажми «📸 Скрыть кнопки (для скриншота)» 💛');
-      return;
-    }
-    try {
-      const blobUrl = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = blobUrl;
-      link.download = fileName;
-      link.style.display = 'none';
-      document.body.appendChild(link);
-      link.click();
-      safeTimeout(function() {
-        if (link.parentNode) document.body.removeChild(link);
-        URL.revokeObjectURL(blobUrl);
-      }, 2500);
-      showComingSoonToast('Если скачивание заблокировано приложением — нажми «📸 Скрыть кнопки (для скриншота)» 💛');
-    } catch (e) {
-      showComingSoonToast('Нажми «📸 Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
-    }
-  }, 'image/png');
+const fileName = customFileName || 'skvoz_tuman_karta.png';
+if (typeof canvas.toBlob !== 'function') {
+showComingSoonToast('Нажми «📸 Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
+return;
+}
+canvas.toBlob(function(blob) {
+if (!blob) {
+showComingSoonToast('Нажми «📸 Скрыть кнопки (для скриншота)» 💛');
+return;
+}
+try {
+if (typeof File === 'function' && navigator.share && navigator.canShare) {
+const fileObj = new File([blob], fileName, { type: 'image/png' });
+if (navigator.canShare({ files: [fileObj] })) {
+navigator.share({
+files: [fileObj],
+title: 'Сквозь туман'
+}).catch(function(err) {
+if (!err || err.name !== 'AbortError') {
+triggerFallbackLinkDownload(blob, fileName);
+}
+});
+return;
+}
+}
+} catch (e) {}
+triggerFallbackLinkDownload(blob, fileName);}, 'image/png');
 }
 function openCardModal(mode) {
-  const cardMode = mode || 'personal';
-  const existing = document.getElementById('journal-modal');
-  if (existing) existing.remove();
-  const overlay = document.createElement('div');
-  overlay.id = 'journal-modal';
-  overlay.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.95);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;overflow-y:auto;';
-  const previewImg = document.createElement('img');
-  previewImg.alt = cardMode === 'resistance' ? 'Карта моего сопротивления' : 'Путевой лист маршрута';
-  previewImg.style.cssText = 'max-height:62vh;width:auto;max-width:100%;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,0.8);border:1px solid rgba(246,194,107,0.45);display:block;transition:max-height 0.3s ease;';
-  const renderByMode = function(bgImg) {
-    if (cardMode === 'resistance') return buildResistanceCardCanvas(bgImg);
-    return buildCleanJournalCanvas(bgImg);
-  };
-  let activeCanvas = renderByMode(null);
-  previewImg.src = activeCanvas.toDataURL('image/png');
-  const bgSrc = cardMode === 'resistance' ? 'img/obochina1.jpg' : 'img/horizon.jpg';
-  const fileName = cardMode === 'resistance' ? 'карта_сопротивления.png' : 'putevoy_list.png';
-  const tryApplyPhotoBg = function(bgImg) {
-    try {
-      const photoCanvas = renderByMode(bgImg);
-      const url = photoCanvas.toDataURL('image/png');
-      activeCanvas = photoCanvas;
-      previewImg.src = url;
-    } catch (e) {}
-  };
-  const cachedBg = preloadedImages[bgSrc];
-  if (cachedBg && cachedBg.complete && cachedBg.naturalWidth > 0) {
-    tryApplyPhotoBg(cachedBg);
-  } else {
-    const bgLoader = new Image();
-    bgLoader.onload = function() {
-      preloadedImages[bgSrc] = bgLoader;
-      tryApplyPhotoBg(bgLoader);
-    };
-    bgLoader.src = bgSrc;
-  }
-  const hintText = document.createElement('div');
-  hintText.style.cssText = 'font-size:12.5px;color:#fde68a;margin-top:10px;text-align:center;opacity:0.95;max-width:420px;line-height:1.45;';
-  hintText.textContent = 'Это твоя личная карта. Нажми «📸 Скрыть кнопки (для скриншота)», чтобы развернуть её во весь экран и сохранить снимок в Галерею 💛';
-  const btnRow = document.createElement('div');
-  btnRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;width:100%;max-width:440px;';
-  const screenshotModeBtn = document.createElement('button');
-  screenshotModeBtn.type = 'button';
-  screenshotModeBtn.className = 'btn gold-lit';
-  screenshotModeBtn.style.cssText = 'text-align:center;flex:1 1 100%;font-weight:600;';
-  screenshotModeBtn.textContent = '📸 Скрыть кнопки (для скриншота)';
-  let cleanModeTimer = null;
-  let isCleanMode = false;
-  const restoreModalControls = function() {
-    if (!isCleanMode) return;
-    isCleanMode = false;
-    if (cleanModeTimer) {
-      clearTimeout(cleanModeTimer);
-      cleanModeTimer = null;
-    }
-    previewImg.style.maxHeight = '62vh';
-    hintText.style.display = 'block';
-    btnRow.style.display = 'flex';
-  };
-  screenshotModeBtn.onclick = function(e) {
-    e.stopPropagation();
-    isCleanMode = true;
-    previewImg.style.maxHeight = '88vh';
-    hintText.style.display = 'none';
-    btnRow.style.display = 'none';
-    showComingSoonToast('Сделай скриншот экрана. Кнопки вернутся через 15 сек или при касании.');
-    cleanModeTimer = safeTimeout(restoreModalControls, 15000);
-  };
-  overlay.onclick = function() {
-    if (isCleanMode) {
-      restoreModalControls();
-    }
-  };
-  const backBtn = document.createElement('button');
-  backBtn.type = 'button';
-  backBtn.className = 'btn';
-  backBtn.style.cssText = 'text-align:center;flex:1 1 36%;';
-  backBtn.textContent = '← Вернуться';
-  backBtn.onclick = function() { overlay.remove(); };
-  const dlBtn = document.createElement('button');
-  dlBtn.type = 'button';
-  dlBtn.className = 'btn next-step-btn';
-  dlBtn.style.cssText = 'text-align:center;flex:1 1 58%;';
-  dlBtn.textContent = '📥 Скачать карточку';
-  dlBtn.onclick = function() {
-    downloadCardCanvas(activeCanvas, fileName);
-  };
-  btnRow.appendChild(screenshotModeBtn);
-  btnRow.appendChild(backBtn);
-  btnRow.appendChild(dlBtn);
-  const copyTextBtn = document.createElement('button');
-  copyTextBtn.type = 'button';
-  copyTextBtn.className = 'btn';
-  copyTextBtn.style.cssText = 'text-align:center;flex:1 1 100%;font-size:13px;padding:9px 12px;';
-  copyTextBtn.textContent = '📋 Скопировать записи текстом';
-  copyTextBtn.onclick = function() {
-    const plain = buildCardPlainText(cardMode);
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(plain).then(function() {
-        showComingSoonToast('Все твои записи скопированы в буфер обмена 💛');
-      }).catch(function() {
-        showComingSoonToast('Нажми «📸 Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
-      });
-    } else {
-      showComingSoonToast('Нажми «📸 Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
-    }
-  };
-  btnRow.appendChild(copyTextBtn);
-  overlay.appendChild(previewImg);
-  overlay.appendChild(hintText);
-  overlay.appendChild(btnRow);
-  document.body.appendChild(overlay);
+const cardMode = mode || 'personal';
+const existing = document.getElementById('journal-modal');
+if (existing) existing.remove();
+const overlay = document.createElement('div');
+overlay.id = 'journal-modal';
+overlay.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.95);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;overflow-y:auto;';
+const previewImg = document.createElement('img');
+previewImg.alt = cardMode === 'resistance' ? 'Карта моего сопротивления' : 'Путевой лист маршрута';
+previewImg.style.cssText = 'max-height:62vh;width:auto;max-width:100%;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,0.8);border:1px solid rgba(246,194,107,0.45);display:block;transition:max-height 0.3s ease;';
+const renderByMode = function(bgImg) {
+if (cardMode === 'resistance') return buildResistanceCardCanvas(bgImg);
+return buildCleanJournalCanvas(bgImg);
+};
+let activeCanvas = renderByMode(null);
+previewImg.src = activeCanvas.toDataURL('image/png');
+const bgSrc = cardMode === 'resistance' ? 'img/obochina1.jpg' : 'img/horizon.jpg';
+const fileName = cardMode === 'resistance' ? 'карта_сопротивления.png' : 'putevoy_list.png';
+const tryApplyPhotoBg = function(bgImg) {
+try {
+const photoCanvas = renderByMode(bgImg);
+const url = photoCanvas.toDataURL('image/png');
+activeCanvas = photoCanvas;
+previewImg.src = url;
+} catch (e) {}
+};
+const cachedBg = preloadedImages[bgSrc];
+if (cachedBg && cachedBg.complete && cachedBg.naturalWidth > 0) {
+tryApplyPhotoBg(cachedBg);
+} else {
+const bgLoader = new Image();
+bgLoader.onload = function() {
+preloadedImages[bgSrc] = bgLoader;
+tryApplyPhotoBg(bgLoader);
+};
+bgLoader.src = bgSrc;
+}
+const hintText = document.createElement('div');
+hintText.style.cssText = 'font-size:12.5px;color:#fde68a;margin-top:10px;text-align:center;opacity:0.95;max-width:420px;line-height:1.45;';
+hintText.textContent = 'Это твоя личная карта. Нажми «📥 Скачать карточку» или «📸 Скрыть кнопки (для скриншота)», чтобы сохранить снимок в Галерею 💛';
+const btnRow = document.createElement('div');
+btnRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;width:100%;max-width:440px;';
+const screenshotModeBtn = document.createElement('button');
+screenshotModeBtn.type = 'button';
+screenshotModeBtn.className = 'btn gold-lit';
+screenshotModeBtn.style.cssText = 'text-align:center;flex:1 1 100%;font-weight:600;';
+screenshotModeBtn.textContent = '📸 Скрыть кнопки (для скриншота)';
+let cleanModeTimer = null;
+let isCleanMode = false;
+const restoreModalControls = function() {
+if (!isCleanMode) return;
+isCleanMode = false;
+if (cleanModeTimer) {
+clearTimeout(cleanModeTimer);
+cleanModeTimer = null;
+}
+previewImg.style.maxHeight = '62vh';
+hintText.style.display = 'block';
+btnRow.style.display = 'flex';
+};
+screenshotModeBtn.onclick = function(e) {
+e.stopPropagation();
+isCleanMode = true;
+previewImg.style.maxHeight = '88vh';
+hintText.style.display = 'none';
+btnRow.style.display = 'none';
+showComingSoonToast('Сделай скриншот экрана. Кнопки вернутся через 15 сек или при касании.');
+cleanModeTimer = safeTimeout(restoreModalControls, 15000);
+};
+overlay.onclick = function() {
+if (isCleanMode) {
+restoreModalControls();
+}
+};
+const backBtn = document.createElement('button');
+backBtn.type = 'button';
+backBtn.className = 'btn';
+backBtn.style.cssText = 'text-align:center;flex:1 1 36%;';
+backBtn.textContent = '← Вернуться';
+backBtn.onclick = function() { overlay.remove(); };
+const dlBtn = document.createElement('button');
+dlBtn.type = 'button';
+dlBtn.className = 'btn next-step-btn';
+dlBtn.style.cssText = 'text-align:center;flex:1 1 58%;';
+dlBtn.textContent = '📥 Скачать карточку';
+dlBtn.onclick = function() {
+downloadCardCanvas(activeCanvas, fileName);
+};
+btnRow.appendChild(screenshotModeBtn);
+btnRow.appendChild(backBtn);
+btnRow.appendChild(dlBtn);
+const copyTextBtn = document.createElement('button');
+copyTextBtn.type = 'button';
+copyTextBtn.className = 'btn';
+copyTextBtn.style.cssText = 'text-align:center;flex:1 1 100%;font-size:13px;padding:9px 12px;';
+copyTextBtn.textContent = '📋 Скопировать записи текстом';
+copyTextBtn.onclick = function() {
+const plain = buildCardPlainText(cardMode);
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(plain).then(function() {
+showComingSoonToast('Все твои записи скопированы в буфер обмена 💛');
+}).catch(function() {
+showComingSoonToast('Нажми «📸 Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
+});
+} else {
+showComingSoonToast('Нажми «📸 Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
+}
+};
+btnRow.appendChild(copyTextBtn);
+overlay.appendChild(previewImg);
+overlay.appendChild(hintText);
+overlay.appendChild(btnRow);
+document.body.appendChild(overlay);
 }
 function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxY) {
-  const paragraphs = String(text || '').split('\n');
-  for (let p = 0; p < paragraphs.length; p++) {
-    const words = paragraphs[p].split(' ');
-    let line = '';
-    for (let n = 0; n < words.length; n++) {
-      if (maxY && y >= maxY) return y;
-      let word = words[n];
-      if (!word) continue;
-      while (ctx.measureText(word).width > maxWidth && word.length > 1) {
-        if (line.trim().length > 0) {
-          ctx.fillText(line.trim(), x, y);
-          y += lineHeight;
-          line = '';
-          if (maxY && y >= maxY) return y;
-        }
-        let fitLen = 1;
-        while (fitLen < word.length && ctx.measureText(word.slice(0, fitLen + 1)).width <= maxWidth) {
-          fitLen++;
-        }
-        ctx.fillText(word.slice(0, fitLen), x, y);
-        y += lineHeight;
-        word = word.slice(fitLen);
-        if (maxY && y >= maxY) return y;
+const paragraphs = String(text || '').split('\n');
+for (let p = 0; p < paragraphs.length; p++) {
+const words = paragraphs[p].split(' ');
+let line = '';
+for (let n = 0; n < words.length; n++) {
+if (maxY && y >= maxY) return y;
+let word = words[n];
+if (!word) continue;
+while (ctx.measureText(word).width > maxWidth && word.length > 1) {
+if (line.trim().length > 0) {
+ctx.fillText(line.trim(), x, y);
+y += lineHeight;
+line = '';
+if (maxY && y >= maxY) return y;
+}
+let fitLen = 1;
+while (fitLen < word.length && ctx.measureText(word.slice(0, fitLen + 1)).width <= maxWidth) {
+fitLen++;
+}
+ctx.fillText(word.slice(0, fitLen), x, y);
+y += lineHeight;
+word = word.slice(fitLen);
+if (maxY && y >= maxY) return y;
+}
+const testLine = line + word + ' ';
+if (ctx.measureText(testLine).width > maxWidth && line.trim().length > 0) {
+ctx.fillText(line.trim(), x, y);
+line = word + ' ';
+y += lineHeight;
+} else {
+line = testLine;
+}
+}
+if (line.trim().length > 0 && (!maxY || y < maxY)) {
+ctx.fillText(line.trim(), x, y);
+y += lineHeight;
+}
+}
+return y;
+}
+function pauseAllAudioForRest() {
+if (crossfadeTimer) {
+clearInterval(crossfadeTimer);
+crossfadeTimer = null;
+}
+if (bgVolFadeTimer) {
+clearInterval(bgVolFadeTimer);
+bgVolFadeTimer = null;
+}
+clearBgLoopWatchers();
+const audioSlots = new Array('bg-audio-a', 'bg-audio-b');
+audioSlots.forEach(function(id) {
+const el = document.getElementById(id);
+if (el) el.pause();
+});
+stopHazard();
+stopRainLoop();
+stopLoopSfx();
+fadeOutOneShotSfx(100);
+stopHoldAudio();
+}
+function resumeAudioAfterRest() {
+if (!soundEnabled || isGamePaused) return;
+initAudioContext();
+const bg = getActiveBgAudio();
+if (currentBgTrack) {
+if (bg && bg.src) {
+bg.volume = getTargetVolumeForTrack();
+attachSeamlessLoopWatcher(bg, currentBgTrack);
+bg.play().catch(function() {});
+} else {
+const trackToRestore = currentBgTrack;
+currentBgTrack = '';
+playBgMusic(trackToRestore, 0, false, currentTrackTargetVol);
+}
+}
+}
+function openPauseModal() {
+  if (isGamePaused) return;
+  isGamePaused = true;
+  clearAllTimers();
+  pauseAllAudioForRest();
+
+  const browserHelpEl = document.getElementById('browser-help');
+  if (browserHelpEl) browserHelpEl.open = false;
+
+  const frost = document.getElementById('frost');
+  const prevFrostOpacity = frost ? frost.style.opacity : '';
+  if (frost) frost.style.opacity = '0';
+
+  setBackgroundImage('img/komnata.jpg');
+
+  const existing = document.getElementById('pause-modal');
+  if (existing) existing.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'pause-modal';
+  overlay.className = 'pause-modal-overlay';
+
+  const card = document.createElement('div');
+  card.className = 'pause-modal-card';
+
+  const title = document.createElement('div');
+  title.className = 'pause-modal-title';
+  title.textContent = '⏸ ПАУЗА И ЗАЗЕМЛЕНИЕ';
+  card.appendChild(title);
+
+  const bodyBox = document.createElement('div');
+  bodyBox.className = 'pause-modal-body';
+  bodyBox.innerHTML =
+    '<p>Стоп. Это просто волна — она обязательно спадёт.</p>' +
+    '<p>Ты дома, в безопасности. Почувствуй стопы на полу, сделай медленный выдох и заметь 3 привычных предмета вокруг.</p>' +
+    '<p>Можно продолжить с того же места или остановиться на сегодня.</p>';
+  card.appendChild(bodyBox);
+
+  const supportBlock = document.createElement('div');
+  supportBlock.className = 'pause-support-box';
+  supportBlock.style.display = 'none';
+
+  const supportLabel = document.createElement('div');
+  supportLabel.innerHTML = '<strong>Бесплатная круглосуточная помощь (РФ):</strong>';
+  supportBlock.appendChild(supportLabel);
+
+  const phones = new Array(
+    { num: '88003334434', label: '📞 8-800-333-44-34 — Горячая линия' },
+    { num: '112', label: '📞 112 — Единая служба помощи' }
+  );
+  phones.forEach(function(item) {
+    const phoneLink = document.createElement('a');
+    phoneLink.className = 'pause-phone-btn';
+    phoneLink.href = 'tel:' + item.num;
+    phoneLink.textContent = item.label;
+    phoneLink.addEventListener('click', function() {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(item.num).catch(function() {});
       }
-      const testLine = line + word + ' ';
-      if (ctx.measureText(testLine).width > maxWidth && line.trim().length > 0) {
-        ctx.fillText(line.trim(), x, y);
-        line = word + ' ';
-        y += lineHeight;
-      } else {
-        line = testLine;
-      }
+      showComingSoonToast('Номер ' + item.num + ' открыт для звонка и скопирован 💛');
+    });
+    supportBlock.appendChild(phoneLink);
+  });
+
+  card.appendChild(supportBlock);
+
+  const actions = document.createElement('div');
+  actions.className = 'pause-modal-actions';
+
+  const resumeBtn = document.createElement('button');
+  resumeBtn.type = 'button';
+  resumeBtn.className = 'btn next-step-btn';
+  resumeBtn.style.textAlign = 'center';
+  resumeBtn.textContent = 'Я в порядке, вернуться в игру';
+  resumeBtn.onclick = function() {
+    isGamePaused = false;
+    overlay.remove();
+    if (frost) frost.style.opacity = prevFrostOpacity;
+    const currentSceneObj = typeof STORY_SCENES !== 'undefined' ? STORY_SCENES[gameState.currentScene] : null;
+    if (currentSceneObj && currentSceneObj.img !== undefined) {
+      setBackgroundImage(currentSceneObj.img);
     }
-    if (line.trim().length > 0 && (!maxY || y < maxY)) {
-      ctx.fillText(line.trim(), x, y);
-      y += lineHeight;
-    }
-  }
-  return y;
+    resumeAudioAfterRest();
+    renderCurrentStep();
+  };
+
+  const supportBtn = document.createElement('button');
+  supportBtn.type = 'button';
+  supportBtn.className = 'btn gold-lit';
+  supportBtn.style.textAlign = 'center';
+  supportBtn.textContent = 'Мне нужна поддержка прямо сейчас';
+  supportBtn.onclick = function() {
+    supportBlock.style.display = supportBlock.style.display === 'none' ? 'flex' : 'none';
+  };
+
+  const stopTodayBtn = document.createElement('button');
+  stopTodayBtn.type = 'button';
+  stopTodayBtn.className = 'btn';
+  stopTodayBtn.style.textAlign = 'center';
+  stopTodayBtn.textContent = 'Завершить на сегодня';
+  stopTodayBtn.onclick = function() {
+    isGamePaused = false;
+    overlay.remove();
+    saveState();
+    showComingSoonToast('Прогресс бережно сохранён. Выдохни и отдохни 💛');
+  };
+
+  actions.appendChild(resumeBtn);
+  actions.appendChild(supportBtn);
+  actions.appendChild(stopTodayBtn);
+  card.appendChild(actions);
+
+  overlay.appendChild(card);
+  document.body.appendChild(overlay);
 }
 
 function resetFullGame() {
-  clearAllTimers();
-  stopLoopSfx();
-  fadeOutOneShotSfx(100);
-  if (crossfadeTimer) {
-    clearInterval(crossfadeTimer);
-    crossfadeTimer = null;
-  }
-  if (bgVolFadeTimer) {
-    clearInterval(bgVolFadeTimer);
-    bgVolFadeTimer = null;
-  }
-  clearBgLoopWatchers();
-  try {
-    localStorage.removeItem('loop_novel_save');
-  } catch (e) {}
-  document.body.classList.remove('light-mode');
-  const frost = document.getElementById('frost');
-  if (frost) {
-    frost.style.opacity = '0';
-    frost.style.backdropFilter = 'none';
-    frost.style.webkitBackdropFilter = 'none';
-    frost.style.boxShadow = '';
-    frost.className = 'frost-overlay';
-  }
-  const fx = document.getElementById('fx-layer');
-  if (fx) fx.className = 'fx-layer';
-  const wipeCanvas = document.getElementById('wipe-canvas');
-  const wipeHint = document.getElementById('wipe-hint');
-  if (wipeCanvas) {
-    wipeCanvas.style.display = 'none';
-    wipeCanvas.style.backdropFilter = 'none';
-    wipeCanvas.style.webkitBackdropFilter = 'none';
-  }
-  if (wipeHint) wipeHint.style.display = 'none';
-  const existingModal = document.getElementById('journal-modal');
-  if (existingModal) existingModal.remove();
-  const bgEl = document.getElementById('bg-image');
-  if (bgEl) bgEl.style.filter = '';
-  const restartBtn = document.getElementById('restart-btn');
-  if (restartBtn) restartBtn.classList.remove('gold-lit');
-  resetAudioSlotCleanly(document.getElementById('bg-audio-a'));
-  resetAudioSlotCleanly(document.getElementById('bg-audio-b'));
-  currentBgTrack = '';
-  pendingBgTrack = '';
-  stopHazard();
-  stopRainLoop();
-  gameState = Object.assign({}, DEFAULT_STATE, { journal: new Array() });
-  saveState();
-  goToScene('disclaimer');
+isGamePaused = false;
+clearAllTimers();
+stopLoopSfx();
+fadeOutOneShotSfx(100);
+if (crossfadeTimer) {
+clearInterval(crossfadeTimer);
+crossfadeTimer = null;
 }
-
+if (bgVolFadeTimer) {
+clearInterval(bgVolFadeTimer);
+bgVolFadeTimer = null;
+}
+clearBgLoopWatchers();
+try {
+localStorage.removeItem('loop_novel_save');
+} catch (e) {}
+document.body.classList.remove('light-mode');
+const frost = document.getElementById('frost');
+if (frost) {
+frost.style.opacity = '0';
+frost.style.backdropFilter = 'none';
+frost.style.webkitBackdropFilter = 'none';
+frost.style.boxShadow = '';
+frost.className = 'frost-overlay';
+}
+const fx = document.getElementById('fx-layer');
+if (fx) fx.className = 'fx-layer';
+const wipeCanvas = document.getElementById('wipe-canvas');
+const wipeHint = document.getElementById('wipe-hint');
+if (wipeCanvas) {
+wipeCanvas.style.display = 'none';
+wipeCanvas.style.backdropFilter = 'none';
+wipeCanvas.style.webkitBackdropFilter = 'none';
+}
+if (wipeHint) wipeHint.style.display = 'none';
+const existingModal = document.getElementById('journal-modal');
+if (existingModal) existingModal.remove();
+const existingPause = document.getElementById('pause-modal');
+if (existingPause) existingPause.remove();
+const bgEl = document.getElementById('bg-image');
+if (bgEl) bgEl.style.filter = '';
+const restartBtn = document.getElementById('restart-btn');
+if (restartBtn) restartBtn.classList.remove('gold-lit');
+resetAudioSlotCleanly(document.getElementById('bg-audio-a'));
+resetAudioSlotCleanly(document.getElementById('bg-audio-b'));
+currentBgTrack = '';
+pendingBgTrack = '';
+stopHazard();
+stopRainLoop();
+gameState = Object.assign({}, DEFAULT_STATE, { journal: new Array() });
+saveState();
+goToScene('disclaimer');
+}
 document.addEventListener('DOMContentLoaded', function() {
-  initTelegramApp();
-  const restartBtn = document.getElementById('restart-btn');
-  if (restartBtn) {
-    restartBtn.addEventListener('click', function() {
-      if (!restartBtn.classList.contains('confirm-reset')) {
-        restartBtn.classList.add('confirm-reset');
-        restartBtn.textContent = 'Точно сбросить?';
-        if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
-        resetConfirmTimer = setTimeout(function() {
-          restartBtn.classList.remove('confirm-reset');
-          restartBtn.textContent = '↺ Заново';
-          if (gameState.currentScene === 'ending') {
-            restartBtn.classList.add('gold-lit');
-          }
-        }, 3000);
-        return;
-      }
-      if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
-      restartBtn.classList.remove('confirm-reset');
-      restartBtn.textContent = '↺ Заново';
-      resetFullGame();
-    });
-  }
-  const soundToggle = document.getElementById('sound-toggle');
-  if (soundToggle) {
-    soundToggle.addEventListener('click', function() {
-      soundEnabled = !soundEnabled;
-      soundToggle.textContent = soundEnabled ? 'Звук: ВКЛ' : 'Звук: ВЫКЛ';
-      const bg = getActiveBgAudio();
-      if (soundEnabled) {
-        initAudioContext();
-        if (currentBgTrack) {
-          if (bg && bg.src) {
-            bg.volume = getTargetVolumeForTrack();
-            attachSeamlessLoopWatcher(bg, currentBgTrack);
-            bg.play().catch(function() {});
-          } else {
-            const trackToRestore = currentBgTrack;
-            currentBgTrack = '';
-            playBgMusic(trackToRestore, 0, false, currentTrackTargetVol);
-          }
-        }
-      } else {
-        if (crossfadeTimer) {
-          clearInterval(crossfadeTimer);
-          crossfadeTimer = null;
-        }
-        if (bgVolFadeTimer) {
-          clearInterval(bgVolFadeTimer);
-          bgVolFadeTimer = null;
-        }
-        clearBgLoopWatchers();
-        const audioSlots = new Array('bg-audio-a', 'bg-audio-b');
-        audioSlots.forEach(function(id) {
-          const el = document.getElementById(id);
-          if (el) el.pause();
-        });
-        stopHazard();
-        stopRainLoop();
-        stopLoopSfx();
-        fadeOutOneShotSfx(100);
-        stopHoldAudio();
-      }
-    });
-  }
-  if (typeof STORY_SCENES !== 'undefined' && gameState.currentScene && Object.prototype.hasOwnProperty.call(STORY_SCENES, gameState.currentScene)) {
-    goToScene(gameState.currentScene);
-  } else if (typeof STORY_SCENES !== 'undefined') {
-    goToScene('disclaimer');
-  }
+initTelegramApp();
+const pauseBtn = document.getElementById('pause-btn');
+if (pauseBtn) {
+pauseBtn.addEventListener('click', function() {
+openPauseModal();
 });
-
+}
+const restartBtn = document.getElementById('restart-btn');
+if (restartBtn) {
+restartBtn.addEventListener('click', function() {
+if (!restartBtn.classList.contains('confirm-reset')) {
+restartBtn.classList.add('confirm-reset');
+restartBtn.textContent = 'Точно сбросить?';
+if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
+resetConfirmTimer = setTimeout(function() {
+restartBtn.classList.remove('confirm-reset');
+restartBtn.textContent = '↺ Заново';
+if (gameState.currentScene === 'ending') {
+restartBtn.classList.add('gold-lit');
+}
+}, 3000);
+return;
+}
+if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
+restartBtn.classList.remove('confirm-reset');
+restartBtn.textContent = '↺ Заново';
+resetFullGame();
+});
+}
+const soundToggle = document.getElementById('sound-toggle');
+if (soundToggle) {
+soundToggle.addEventListener('click', function() {
+soundEnabled = !soundEnabled;
+soundToggle.textContent = soundEnabled ? 'Звук: ВКЛ' : 'Звук: ВЫКЛ';
+if (soundEnabled) {
+if (!isGamePaused) {
+resumeAudioAfterRest();
+}
+} else {
+pauseAllAudioForRest();
+}
+});
+}
+if (typeof STORY_SCENES !== 'undefined' && gameState.currentScene && Object.prototype.hasOwnProperty.call(STORY_SCENES, gameState.currentScene)) {
+goToScene(gameState.currentScene);
+} else if (typeof STORY_SCENES !== 'undefined') {
+goToScene('disclaimer');
+}
+});
