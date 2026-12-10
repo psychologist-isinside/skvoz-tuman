@@ -1460,10 +1460,11 @@ function goToScene(sceneId, onSceneReady) {
   fadeOutOneShotSfx(300);
   restoreSceneVisualState(sceneId);
   const browserHelpEl = document.getElementById('browser-help');
-  if (browserHelpEl) browserHelpEl.open = false;
-
+  if (browserHelpEl) {
+    browserHelpEl.open = false;
+    browserHelpEl.style.display = (sceneId === 'disclaimer') ? 'block' : 'none';
+  }
   gameState.currentScene = sceneId;
-
   if (sceneId === 'ending' && !gameState.completedAt) {
     gameState.completedAt = Date.now();
   }
@@ -3063,10 +3064,10 @@ function buildResistanceCardCanvas(bgImg) {
     y += 30;
   });
   if (y < maxY - 120) {
-    y+= 16;
-ctx.fillStyle = 'rgba(144, 205, 244, 0.14)';
-ctx.fillRect(110, y, 860, 175);
-ctx.strokeStyle = 'rgba(144, 205, 244, 0.35)';
+    y += 16;
+    ctx.fillStyle = 'rgba(144, 205, 244, 0.14)';
+    ctx.fillRect(110, y, 860, 175);
+    ctx.strokeStyle = 'rgba(144, 205, 244, 0.35)';
 ctx.lineWidth = 2;
 ctx.strokeRect(110, y, 860, 175);
 ctx.fillStyle = '#fefcbf';
@@ -3158,8 +3159,7 @@ return;
 }
 }
 } catch (e) {}
-triggerFallbackLinkDownload(blob, fileName);
-}, 'image/png');
+triggerFallbackLinkDownload(blob, fileName);}, 'image/png');
 }
 function openCardModal(mode) {
 const cardMode = mode || 'personal';
@@ -3354,122 +3354,102 @@ playBgMusic(trackToRestore, 0, false, currentTrackTargetVol);
 }
 }
 function openPauseModal() {
-  if (isGamePaused) return;
-  isGamePaused = true;
-  clearAllTimers();
-  pauseAllAudioForRest();
-
-  const browserHelpEl = document.getElementById('browser-help');
-  if (browserHelpEl) {
-    browserHelpEl.open = false;
-
-  const frost = document.getElementById('frost');
-  const prevFrostOpacity = frost ? frost.style.opacity : '';
-  if (frost) frost.style.opacity = '0';
-
-  setBackgroundImage('img/komnata.jpg');
-
-  const existing = document.getElementById('pause-modal');
-  if (existing) existing.remove();
-
-  const overlay = document.createElement('div');
-  overlay.id = 'pause-modal';
-  overlay.className = 'pause-modal-overlay';
-
-  const card = document.createElement('div');
-  card.className = 'pause-modal-card';
-
-  const title = document.createElement('div');
-  title.className = 'pause-modal-title';
-  title.textContent = '⏸ ПАУЗА И ЗАЗЕМЛЕНИЕ';
-  card.appendChild(title);
-
-  const bodyBox = document.createElement('div');
-  bodyBox.className = 'pause-modal-body';
-  bodyBox.innerHTML =
-    '<p>Стоп. Это просто волна — она обязательно спадёт.</p>' +
-    '<p>Ты дома, в безопасности. Почувствуй стопы на полу, сделай медленный выдох и заметь 3 привычных предмета вокруг.</p>' +
-    '<p>Можно продолжить с того же места или остановиться на сегодня.</p>';
-  card.appendChild(bodyBox);
-
-  const supportBlock = document.createElement('div');
-  supportBlock.className = 'pause-support-box';
-  supportBlock.style.display = 'none';
-
-  const supportLabel = document.createElement('div');
-  supportLabel.innerHTML = '<strong>Бесплатная круглосуточная помощь (РФ):</strong>';
-  supportBlock.appendChild(supportLabel);
-
-  const phones = new Array(
-    { num: '88003334434', label: '📞 8-800-333-44-34 — Горячая линия' },
-    { num: '112', label: '📞 112 — Единая служба помощи' }
-  );
-  phones.forEach(function(item) {
-    const phoneLink = document.createElement('a');
-    phoneLink.className = 'pause-phone-btn';
-    phoneLink.href = 'tel:' + item.num;
-    phoneLink.textContent = item.label;
-    phoneLink.addEventListener('click', function() {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(item.num).catch(function() {});
-      }
-      showComingSoonToast('Номер ' + item.num + ' открыт для звонка и скопирован 💛');
-    });
-    supportBlock.appendChild(phoneLink);
-  });
-
-  card.appendChild(supportBlock);
-
-  const actions = document.createElement('div');
-  actions.className = 'pause-modal-actions';
-
-  const resumeBtn = document.createElement('button');
-  resumeBtn.type = 'button';
-  resumeBtn.className = 'btn next-step-btn';
-  resumeBtn.style.textAlign = 'center';
-  resumeBtn.textContent = 'Я в порядке, вернуться в игру';
-  resumeBtn.onclick = function() {
-    isGamePaused = false;
-    overlay.remove();
-    if (frost) frost.style.opacity = prevFrostOpacity;
-    const currentSceneObj = typeof STORY_SCENES !== 'undefined' ? STORY_SCENES[gameState.currentScene] : null;
-    if (currentSceneObj && currentSceneObj.img !== undefined) {
-      setBackgroundImage(currentSceneObj.img);
-    }
-    resumeAudioAfterRest();
-    renderCurrentStep();
-  };
-
-  const supportBtn = document.createElement('button');
-  supportBtn.type = 'button';
-  supportBtn.className = 'btn gold-lit';
-  supportBtn.style.textAlign = 'center';
-  supportBtn.textContent = 'Мне нужна поддержка прямо сейчас';
-  supportBtn.onclick = function() {
-    supportBlock.style.display = supportBlock.style.display === 'none' ? 'flex' : 'none';
-  };
-
-  const stopTodayBtn = document.createElement('button');
-  stopTodayBtn.type = 'button';
-  stopTodayBtn.className = 'btn';
-  stopTodayBtn.style.textAlign = 'center';
-  stopTodayBtn.textContent = 'Завершить на сегодня';
-  stopTodayBtn.onclick = function() {
-    isGamePaused = false;
-    overlay.remove();
-    saveState();
-    showComingSoonToast('Прогресс бережно сохранён. Выдохни и отдохни 💛');
-  };
-
-  actions.appendChild(resumeBtn);
-  actions.appendChild(supportBtn);
-  actions.appendChild(stopTodayBtn);
-  card.appendChild(actions);
-
-  overlay.appendChild(card);
-  document.body.appendChild(overlay);
+if (isGamePaused) return;
+isGamePaused = true;
+clearAllTimers();
+pauseAllAudioForRest();
+const browserHelpEl = document.getElementById('browser-help');
+if (browserHelpEl) browserHelpEl.open = false;
+const frost = document.getElementById('frost');
+const prevFrostOpacity = frost ? frost.style.opacity : '';
+if (frost) frost.style.opacity = '0';
+setBackgroundImage('img/komnata.jpg');
+const existing = document.getElementById('pause-modal');
+if (existing) existing.remove();
+const overlay = document.createElement('div');
+overlay.id = 'pause-modal';
+overlay.className = 'pause-modal-overlay';
+const card = document.createElement('div');
+card.className = 'pause-modal-card';
+const title = document.createElement('div');
+title.className = 'pause-modal-title';
+title.textContent = '⏸ ПАУЗА И ЗАЗЕМЛЕНИЕ';
+card.appendChild(title);
+const bodyBox = document.createElement('div');
+bodyBox.className = 'pause-modal-body';
+bodyBox.innerHTML =
+'Стоп. Это просто волна — она обязательно спадёт.' +
+'Ты дома, в безопасности. Почувствуй стопы на полу, сделай медленный выдох и заметь 3 привычных предмета вокруг.' +
+'Можно продолжить с того же места или остановиться на сегодня.';
+card.appendChild(bodyBox);
+const supportBlock = document.createElement('div');
+supportBlock.className = 'pause-support-box';
+supportBlock.style.display = 'none';
+const supportLabel = document.createElement('div');
+supportLabel.innerHTML = 'Бесплатная круглосуточная помощь (РФ):';
+supportBlock.appendChild(supportLabel);
+const phones = new Array(
+{ num: '88003334434', label: '📞 8-800-333-44-34 — Горячая линия' },
+{ num: '112', label: '📞 112 — Единая служба помощи' }
+);
+phones.forEach(function(item) {
+const phoneLink = document.createElement('a');
+phoneLink.className = 'pause-phone-btn';
+phoneLink.href = 'tel:' + item.num;
+phoneLink.textContent = item.label;
+phoneLink.addEventListener('click', function() {
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(item.num).catch(function() {});
 }
-
+showComingSoonToast('Номер ' + item.num + ' открыт для звонка и скопирован 💛');
+});
+supportBlock.appendChild(phoneLink);
+});
+card.appendChild(supportBlock);
+const actions = document.createElement('div');
+actions.className = 'pause-modal-actions';
+const resumeBtn = document.createElement('button');
+resumeBtn.type = 'button';
+resumeBtn.className = 'btn next-step-btn';
+resumeBtn.style.textAlign = 'center';
+resumeBtn.textContent = 'Я в порядке, вернуться в игру';
+resumeBtn.onclick = function() {
+isGamePaused = false;
+overlay.remove();
+if (frost) frost.style.opacity = prevFrostOpacity;
+const currentSceneObj = typeof STORY_SCENES !== 'undefined' ? STORY_SCENES[gameState.currentScene] : null;
+if (currentSceneObj && currentSceneObj.img !== undefined) {
+setBackgroundImage(currentSceneObj.img);
+}
+resumeAudioAfterRest();
+renderCurrentStep();
+};
+const supportBtn = document.createElement('button');
+supportBtn.type = 'button';
+supportBtn.className = 'btn gold-lit';
+supportBtn.style.textAlign = 'center';
+supportBtn.textContent = 'Мне нужна поддержка прямо сейчас';
+supportBtn.onclick = function() {
+supportBlock.style.display = supportBlock.style.display === 'none' ? 'flex' : 'none';
+};
+const stopTodayBtn = document.createElement('button');
+stopTodayBtn.type = 'button';
+stopTodayBtn.className = 'btn';
+stopTodayBtn.style.textAlign = 'center';
+stopTodayBtn.textContent = 'Завершить на сегодня';
+stopTodayBtn.onclick = function() {
+isGamePaused = false;
+overlay.remove();
+saveState();
+showComingSoonToast('Прогресс бережно сохранён. Выдохни и отдохни 💛');
+};
+actions.appendChild(resumeBtn);
+actions.appendChild(supportBtn);
+actions.appendChild(stopTodayBtn);
+card.appendChild(actions);
+overlay.appendChild(card);
+document.body.appendChild(overlay);
+}
 function resetFullGame() {
 isGamePaused = false;
 clearAllTimers();
