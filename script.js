@@ -22,10 +22,11 @@ let isTransitionLocked = false;
 const preloadedImages = {};
 const preloadedAudio = {};
 
-const SITE_URL = 'https://github.io';
 const SITE_DISPLAY_HOST = 'psychologist-isinside.github.io/skvoz-tuman';
-const CHANNEL_URL = 'https://t.me';
-const DONATE_URL = 'https://yoomoney.ru';
+const SITE_URL = ['https:', '', 'psychologist-isinside.github.io', 'skvoz-tuman', ''].join('/');
+const CHANNEL_URL = ['https:', '', 't.me', 'psychologist_is_inside', '106'].join('/');
+const DONATE_URL = ['https:', '', 'yoomoney.ru', 'to', '4100119700841134'].join('/');
+const TG_SDK_URL = ['https:', '', 'telegram.org', 'js', 'telegram-web-app.js'].join('/');
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
 function lockTransitionBriefly(ms) {
@@ -84,7 +85,7 @@ function initTelegramApp() {
       applyTgSettings();
     } else {
       const s = document.createElement('script');
-      s.src = 'https://telegram.org';
+      s.src = TG_SDK_URL;
       s.async = true;
       s.onload = applyTgSettings;
       document.head.appendChild(s);
@@ -105,7 +106,7 @@ function initAudioContext() {
   if (pendingBgTrack && soundEnabled) {
     const trackToStart = pendingBgTrack;
     pendingBgTrack = '';
-    playBgMusic(trackToStart, 2200, false, currentTrackTargetVol);
+    playBgMusic(trackToStart, 0, false, currentTrackTargetVol);
   }
 }
 
@@ -218,6 +219,7 @@ function attachSeamlessLoopWatcher(audioEl, src) {
     }
   };
 }
+
 function fadeOutAllBgMusic(durationMs) {
   if (crossfadeTimer) {
     clearInterval(crossfadeTimer);
@@ -291,6 +293,9 @@ function playBgMusic(src, customDurationMs, forceRestartLoop, customVolume) {
   }
   clearBgLoopWatchers();
 
+  const isLoopCrossfade = Boolean(forceRestartLoop);
+  const targetVol = getTargetVolumeForTrack();
+
   currentBgTrack = src;
   activeAudioSlot = activeAudioSlot === 'a' ? 'b' : 'a';
 
@@ -302,7 +307,7 @@ function playBgMusic(src, customDurationMs, forceRestartLoop, customVolume) {
   incomingEl.src = src;
   incomingEl.loop = false;
   incomingEl.currentTime = 0;
-  incomingEl.volume = 0.01;
+  incomingEl.volume = isLoopCrossfade ? 0.01 : targetVol;
 
   attachSeamlessLoopWatcher(incomingEl, src);
 
@@ -313,11 +318,16 @@ function playBgMusic(src, customDurationMs, forceRestartLoop, customVolume) {
     });
   }
 
-  const targetVol = getTargetVolumeForTrack();
-  const durationMs = customDurationMs || 2400;
+  const outStartVol = outgoingEl && !outgoingEl.paused ? outgoingEl.volume : 0;
+
+  if (!isLoopCrossfade && outStartVol <= 0.001) {
+    resetAudioSlotCleanly(outgoingEl);
+    return;
+  }
+
+  const durationMs = isLoopCrossfade ? (customDurationMs || 2400) : 900;
   const stepMs = 40;
   const steps = Math.max(1, Math.floor(durationMs / stepMs));
-  const outStartVol = outgoingEl && !outgoingEl.paused ? outgoingEl.volume : 0;
   let step = 0;
 
   crossfadeTimer = setInterval(function() {
@@ -326,7 +336,7 @@ function playBgMusic(src, customDurationMs, forceRestartLoop, customVolume) {
     const smoothIn = Math.sin(progress * Math.PI * 0.5);
     const smoothOut = Math.cos(progress * Math.PI * 0.5);
 
-    if (soundEnabled) {
+    if (soundEnabled && isLoopCrossfade) {
       incomingEl.volume = Math.min(targetVol, targetVol * smoothIn);
     }
     if (outgoingEl && outStartVol > 0) {
@@ -340,7 +350,6 @@ function playBgMusic(src, customDurationMs, forceRestartLoop, customVolume) {
     }
   }, stepMs);
 }
-
 function duckBgMusic(isDucked) {
   const bg = getActiveBgAudio();
   if (!bg || !soundEnabled || crossfadeTimer) return;
@@ -684,6 +693,7 @@ function stopRainLoop() {
   } catch (e) {}
   rainLoopState = null;
 }
+
 function playSynthEffect(type) {
   if (!soundEnabled) return;
   initAudioContext();
@@ -1410,7 +1420,7 @@ function goToScene(sceneId, onSceneReady) {
   if (scene.fadeOutMusic) {
     fadeOutAllBgMusic(scene.fadeOutDurationMs || 2800);
   } else if (scene.sound) {
-    playBgMusic(scene.sound, scene.soundFadeInMs || 2200, false, scene.soundVolume);
+    playBgMusic(scene.sound, scene.soundFadeInMs || 0, false, scene.soundVolume);
   }
   if (scene.loopSfx) startLoopSfx(scene.loopSfx);
   if (scene.stopLoopSfx) stopLoopSfx(2600);
@@ -1593,6 +1603,7 @@ function renderDisclaimerSlider(scene, textContainer, choicesContainer) {
   });
   updateSlide(0);
 }
+
 function renderCurrentStep() {
   const scene = STORY_SCENES[gameState.currentScene];
   const textContainer = document.getElementById('story-text');
@@ -1614,7 +1625,7 @@ function renderCurrentStep() {
     if (step.fadeOutMusic) {
       fadeOutAllBgMusic(step.fadeOutDurationMs || 2800);
     } else if (step.sound) {
-      playBgMusic(step.sound, step.soundFadeInMs || 2200, false, step.soundVolume);
+      playBgMusic(step.sound, step.soundFadeInMs || 0, false, step.soundVolume);
     }
     if (step.fadeOutSfx) fadeOutOneShotSfx(800);
     if (step.loopSfx) startLoopSfx(step.loopSfx);
@@ -1639,7 +1650,7 @@ function renderCurrentStep() {
       if (isTransitionLocked) return;
       lockTransitionBriefly(420);
       if (step.btnSfx) playSfx(step.btnSfx);
-      if (step.btnSound) playBgMusic(step.btnSound, step.btnSoundFadeInMs || 2200, false, step.btnSoundVolume);
+      if (step.btnSound) playBgMusic(step.btnSound, step.btnSoundFadeInMs || 0, false, step.btnSoundVolume);
       currentStepIndex++;
       renderCurrentStep();
     };
@@ -1792,7 +1803,21 @@ function openExternalUrl(url) {
       }
     }
   } catch (e) {}
-  window.open(fullUrl, '_blank', 'noopener,noreferrer');
+
+  try {
+    const a = document.createElement('a');
+    a.href = fullUrl;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    safeTimeout(function() {
+      if (a.parentNode) document.body.removeChild(a);
+    }, 500);
+  } catch (e) {
+    window.location.href = fullUrl;
+  }
 }
 
 function getSharePayload() {
@@ -1811,10 +1836,24 @@ function sharePublicArtifact(platform) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(fullText).then(function() {
         showComingSoonToast('Текст и ссылка на игру скопированы! 💛');
-      }).catch(function() {});
+      }).catch(function() {
+        showComingSoonToast('Ссылка на игру: ' + p.url);
+      });
+    } else {
+      showComingSoonToast('Ссылка на игру: ' + p.url);
     }
     return;
   }
+
+  if (platform === 'native' && navigator.share) {
+    navigator.share({
+      title: p.title,
+      text: p.text,
+      url: p.url
+    }).catch(function() {});
+    return;
+  }
+
   if (platform === 'tg') {
     const tgShareBase = ['https:', '', 't.me', 'share', 'url'].join('/');
     openExternalUrl(tgShareBase + '?url=' + encodedUrl + '&text=' + encodedText);
@@ -1936,7 +1975,7 @@ function renderChoices(scene, container) {
       if (typeof choice.clamp === 'number') gameState.clamp += choice.clamp;
       if (typeof choice.resource === 'number') gameState.resource += choice.resource;
       if (choice.fadeOutMusic) fadeOutAllBgMusic(2800);
-      else if (choice.sound) playBgMusic(choice.sound, 2200, false, choice.soundVolume);
+      else if (choice.sound) playBgMusic(choice.sound, choice.soundFadeInMs || 0, false, choice.soundVolume);
       if (choice.effect) applySceneEffect(choice.effect);
       if (choice.downloadCard) {
         openCardModal('personal');
@@ -3329,7 +3368,7 @@ document.addEventListener('DOMContentLoaded', function() {
           } else {
             const trackToRestore = currentBgTrack;
             currentBgTrack = '';
-            playBgMusic(trackToRestore, 2200, false, currentTrackTargetVol);
+            playBgMusic(trackToRestore, 0, false, currentTrackTargetVol);
           }
         }
       } else {

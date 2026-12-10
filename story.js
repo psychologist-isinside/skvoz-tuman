@@ -295,12 +295,12 @@ const STORY_SCENES = {
 
   ch1_branch_C2_ok: {
     chapter: "ВИТОК ОТРИЦАНИЯ",
-    img: "img/kapot.jpg",
+    img: "img/obochina.jpg",
     sound: "sound/trevoga.mp3",
     practice: "grounding",
     steps: [
       {
-        img: "img/kapot.jpg",
+        img: "img/obochina.jpg",
         fadeOutMusic: true,
         stopLoopSfx: true,
         text: "Суетливый контроль не спасет. С силой захлопнув капот так, что металлический удар эхом тонет в тумане, ты быстро ныряешь обратно в салон — снаружи слишком пусто и страшно, а мысли хаотично мечутся.",
@@ -364,7 +364,7 @@ const STORY_SCENES = {
         text: "Сделай сейчас спокойный выдох. Признать, что никто извне не придет и не починит то, что сломалось — один из самых непростых моментов. Если внутри сейчас поднимаются обида, протест или острое чувство одиночества — это естественная реакция психики. Но остаться без спасателя — не значит остаться {{беспомощной|беспомощным}}: это точка, в которой ты возвращаешь себе право и силу опираться на {{саму|самого}} себя.",
         btnText: "Далее",
         btnSound: "sound/agressiy.mp3",
-        btnSoundFadeInMs: 150,
+        btnSoundFadeInMs: 0,
         btnSoundVolume: 0.34
       },
       {
@@ -507,6 +507,7 @@ const STORY_SCENES = {
       { text: "Посмотреть на экран Навигатора", next: "ch3_intro" }
     ]
   },
+
   ch3_intro: {
     chapter: "ВИТОК ТОРГА",
     img: "img/navigator1.gif",
@@ -532,7 +533,7 @@ const STORY_SCENES = {
       {
         img: "img/bardachok.jpg",
         sound: "sound/nostalgiy.mp3",
-        soundFadeInMs: 1200,
+        soundFadeInMs: 0,
         soundVolume: 0.34,
         effect: "glovebox_on",
         text: "Со стороны пассажирского сиденья раздается громкий щелчок — крышка заклинившего бардачка приоткрывается, и внутри что-то слабо светится."
@@ -649,7 +650,7 @@ const STORY_SCENES = {
     chapter: "ВИТОК ДЕПРЕССИИ",
     img: "img/zamerz_tuman.jpg",
     sound: "sound/depress.mp3",
-    soundFadeInMs: 450,
+    soundFadeInMs: 0,
     soundVolume: 0.34,
     sfx: "frost_wind",
     effect: "freeze_screen",
@@ -704,7 +705,7 @@ const STORY_SCENES = {
     effect: "freeze_screen",
     practice: "breathing",
     text: "Легкие с усилием раскрываются. Ледяной воздух обжигает горло, но этот вдох возвращает тебя к жизни.",
-    authorPrompt: "Пройди 3 цикла подряд (4 сек Вдох — 4 сек Задержка — 4 сек Выдох — 4 сек Тишина), чтобы физически согреть тело:"
+    authorPrompt: "Пройди 3 цикла подряд (4 сек Вдох — 4 сек Задержка — 4 сек Выдох — 4 сек Тишина), чтобы физически согреть тело. Если ритм квадрата пока кажется непривычным — ты можешь дышать так, как тебе комфортно, просто опираясь на движение квадрата:"
   },
 
   ch4_thermos: {
@@ -712,7 +713,7 @@ const STORY_SCENES = {
     img: "img/zamerz_tuman.jpg",
     reflectiveDelay: 3500,
     text: "Ты {{сделала|сделал}} этот вдох — в теле появился первый живой импульс. Не смотри в далекое будущее, его сейчас нет — посмотри на расстояние вытянутой руки и обхвати ладонями закатившийся под соседнее сиденье термос, чувствуя его сухое тепло.",
-    authorPrompt: "А теперь протяни руку к своему реальному стакану воды рядом и сделай медленный глоток.",
+    authorPrompt: "И протяни руку к своему реальному стакану воды рядом и сделай медленный глоток.",
     choices: [
       { text: "Сделать глоток и посмотреть на лобовое стекло", next: "ch4_exit" }
     ]
@@ -747,7 +748,7 @@ const STORY_SCENES = {
     chapter: "ВИТОК ПРИНЯТИЯ",
     img: "img/dawn.jpg",
     sound: "sound/rassvet.mp3",
-    soundFadeInMs: 1400,
+    soundFadeInMs: 0,
     soundVolume: 0.34,
     effect: "dawn_glow",
     practice: "wipe_glass",
