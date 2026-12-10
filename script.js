@@ -26,7 +26,7 @@ const preloadedMusicBlobs = {};
 
 const SITE_DISPLAY_HOST = 'psychologist-isinside.github.io/skvoz-tuman';
 const SITE_URL = ['https:', '', 'psychologist-isinside.github.io', 'skvoz-tuman', ''].join('/');
-const CHANNEL_URL = ['https:', '', 't.me', 'psychologist_is_inside', '106'].join('/');
+const CHANNEL_URL = ['https:', '', 't.me', 'psychologist_is_inside', '109'].join('/');
 const DONATE_URL = ['https:', '', 'yoomoney.ru', 'to', '4100119700841134'].join('/');
 const TG_SDK_URL = ['https:', '', 'telegram.org', 'js', 'telegram-web-app.js'].join('/');
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
