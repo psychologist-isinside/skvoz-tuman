@@ -6,7 +6,7 @@
   <title>Сквозь туман. Интерактивный путь через кризис</title>
 
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://psychologist-isinside.github.io/skvoz-tuman/" />
+  <meta property="og:url" content="https://psychologist-isinside.github.io/skvoz-tuman/img/artefact.png" />
   <meta property="og:title" content="Сквозь туман. Интерактивный путь через кризис" />
   <meta property="og:description" content="Интерактивный психологический тренажёр. Пройди свой маршрут или найди другие игры автора в Telegram: @psychologist_is_inside" />
   <meta property="og:image" content="https://psychologist-isinside.github.io/skvoz-tuman/img/artefact.png" />
@@ -15,9 +15,9 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Сквозь туман. Интерактивный путь через кризис" />
   <meta name="twitter:description" content="Интерактивный психологический тренажёр. Пройди свой маршрут или найди другие игры автора в Telegram: @psychologist_is_inside" />
-  <meta name="twitter:image" content="https://psychologist-isinside.github.io/skvoz-tuman/" />
+  <meta name="twitter:image" content="https://psychologist-isinside.github.io/skvoz-tuman/img/artefact.png" />
 
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=3" />
 </head>
 <body>
   <div id="bg-stage" class="bg-stage">
@@ -35,17 +35,32 @@
   <audio id="bg-audio-b" preload="none"></audio>
 
   <main class="app-container">
-<details class="browser-help">
-  <summary>Игра не запускается?</summary>
-  <p>
-    Если вы открыли игру внутри соцсети или мессенджера, скопируйте ссылку
-    и откройте её в обычном браузере — например, Chrome или Safari.
-  </p>
-</details>
+    <details class="browser-help" id="browser-help">
+      <summary>Игра не запускается?</summary>
+      <p>
+        Если вы открыли игру внутри соцсети или мессенджера, нажмите на три точки (•••) в углу экрана и выберите «Открыть в браузере» (например, Chrome, Safari и другие) либо скопируйте ссылку ниже:
+      </p>
+      <div class="browser-help-actions">
+        <button
+          type="button"
+          class="browser-help-copy-btn"
+          onclick="var u=window.location.href;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(function(){this.textContent='✓ Ссылка скопирована!';}.bind(this)).catch(function(){prompt('Скопируйте ссылку:',u);});}else{prompt('Скопируйте ссылку:',u);}">
+          📋 Скопировать ссылку
+        </button>
+        <button
+          type="button"
+          class="browser-help-close-btn"
+          onclick="document.getElementById('browser-help').open=false;">
+          ✕ Закрыть
+        </button>
+      </div>
+    </details>
+
     <header class="dashboard">
       <div class="chapter-label">
         <span id="chapter-title">СКВОЗЬ ТУМАН. ИНТЕРАКТИВНЫЙ ПУТЬ ЧЕРЕЗ КРИЗИС</span>
         <div class="header-controls">
+          <span id="pause-btn" role="button" tabindex="0">⏸ Пауза</span>
           <span id="restart-btn" role="button" tabindex="0">↺ Заново</span>
           <span id="sound-toggle" role="button" tabindex="0">Звук: ВКЛ</span>
         </div>
@@ -68,7 +83,8 @@
     </section>
   </main>
 
-  <script src="story.js"></script>
-  <script src="script.js"></script>
+  <script src="story.js?v=3"></script>
+  <script src="script.js?v=3"></script>
 </body>
 </html>
+
