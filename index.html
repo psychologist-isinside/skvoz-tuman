@@ -1,17 +1,21 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Сквозь туман. Интерактивный путь через кризис</title>
-  <meta name="description" content="Психологический интерактивный тренажёр-новелла. 5 витков проживания кризиса, телесные практики и личный Путевой лист.">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Сквозь туман. Интерактивный путь через кризис">
-  <meta property="og:description" content="Психологический интерактивный тренажёр-новелла. 5 витков проживания кризиса, телесные практики и личный Путевой лист.">
-  <meta property="og:url" content="https://github.io">
-  <meta property="og:image" content="https://github.io">
-  <link rel="stylesheet" href="style.css?v=3">
-  <script src="https://telegram.org" async></script>
+
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://psychologist-isinside.github.io/skvoz-tuman/" />
+  <meta property="og:title" content="Сквозь туман. Интерактивный путь через кризис" />
+  <meta property="og:description" content="Интерактивный психологический тренажёр. Пройди свой маршрут или найди другие игры автора в Telegram: @psychologist_is_inside" />
+  <meta property="og:image" content="https://psychologist-isinside.github.io/skvoz-tuman/" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://psychologist-isinside.github.io/skvoz-tuman/" />
+
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="preloader" class="preloader">
@@ -23,16 +27,16 @@
   <div id="bg-stage" class="bg-stage">
     <div id="bg-image" class="bg-image"></div>
   </div>
-
   <div class="ambient-fog"></div>
   <div id="hazard" class="hazard-overlay"></div>
   <div id="frost" class="frost-overlay"></div>
   <div id="fx-layer" class="fx-layer"></div>
 
   <canvas id="wipe-canvas" class="wipe-canvas"></canvas>
-  <div id="wipe-hint" class="wipe-hint" style="display: none;">
-    Проведи пальцем по запотевшему стеклу, чтобы расчистить обзор
-  </div>
+  <div id="wipe-hint" class="wipe-hint">Проведи пальцем по запотевшему стеклу, чтобы расчистить обзор</div>
+
+  <audio id="bg-audio-a" preload="none"></audio>
+  <audio id="bg-audio-b" preload="none"></audio>
 
   <main class="app-container">
     <header class="dashboard">
@@ -61,18 +65,7 @@
     </section>
   </main>
 
-  <audio id="bg-audio-a" preload="none" playsinline></audio>
-  <audio id="bg-audio-b" preload="none" playsinline></audio>
-
-  <script>
-    setTimeout(function() {
-      var pre = document.getElementById('preloader');
-      if (pre && !pre.classList.contains('hidden')) {
-        pre.classList.add('hidden');
-      }
-    }, 1200);
-  </script>
-  <script src="story.js?v=3" defer></script>
-  <script src="script.js?v=3" defer></script>
+  <script src="story.js"></script>
+  <script src="script.js"></script>
 </body>
 </html>

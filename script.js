@@ -59,16 +59,35 @@ function getTelegramWebApp() {
 
 function initTelegramApp() {
   try {
-    const tg = getTelegramWebApp();
-    if (tg) {
-      tg.ready();
-      tg.expand();
-      if (typeof tg.enableClosingConfirmation === 'function') {
-        tg.enableClosingConfirmation();
+    const isTg =
+      window.location.hash.indexOf('tgWebAppData') !== -1 ||
+      window.location.search.indexOf('tgWebAppData') !== -1 ||
+      (window.Telegram && window.Telegram.WebApp);
+
+    if (!isTg) return;
+
+    const applyTgSettings = function() {
+      const tg = getTelegramWebApp();
+      if (tg) {
+        tg.ready();
+        tg.expand();
+        if (typeof tg.enableClosingConfirmation === 'function') {
+          tg.enableClosingConfirmation();
+        }
+        if (typeof tg.disableVerticalSwipes === 'function') {
+          tg.disableVerticalSwipes();
+        }
       }
-      if (typeof tg.disableVerticalSwipes === 'function') {
-        tg.disableVerticalSwipes();
-      }
+    };
+
+    if (window.Telegram && window.Telegram.WebApp) {
+      applyTgSettings();
+    } else {
+      const s = document.createElement('script');
+      s.src = 'https://telegram.org';
+      s.async = true;
+      s.onload = applyTgSettings;
+      document.head.appendChild(s);
     }
   } catch (e) {}
 }
@@ -106,8 +125,9 @@ function getCachedOrNewAudio(src) {
       return cached;
     } catch (e) {}
   }
-  const fresh = new Audio(src);
-  fresh.preload = 'metadata';
+  const fresh = new Audio();
+  fresh.preload = 'none';
+  fresh.src = src;
   preloadedAudio[src] = fresh;
   return fresh;
 }
@@ -198,7 +218,6 @@ function attachSeamlessLoopWatcher(audioEl, src) {
     }
   };
 }
-
 function fadeOutAllBgMusic(durationMs) {
   if (crossfadeTimer) {
     clearInterval(crossfadeTimer);
@@ -279,6 +298,7 @@ function playBgMusic(src, customDurationMs, forceRestartLoop, customVolume) {
     if (currentBgTrack === src) currentBgTrack = '';
   };
   incomingEl.muted = false;
+  incomingEl.preload = 'none';
   incomingEl.src = src;
   incomingEl.loop = false;
   incomingEl.currentTime = 0;
@@ -524,8 +544,9 @@ function playSfx(pathOrArray, onCompleteCallback, onDurationKnown) {
         name.includes('stone_hit') ||
         name.includes('car_signal_beep_horn');
 
-      const sfxAudio = new Audio(pathOrArray);
-      sfxAudio.preload = 'auto';
+      const sfxAudio = new Audio();
+      sfxAudio.preload = 'none';
+      sfxAudio.src = pathOrArray;
       sfxAudio.loop = false;
       sfxAudio.volume = isFullLevelSfx ? 0.85 : (isSharpMechanicSfx ? 0.42 : 0.55);
       activeOneShotSfx = sfxAudio;
@@ -568,6 +589,7 @@ function playSfx(pathOrArray, onCompleteCallback, onDurationKnown) {
     }
   }
 }
+
 function playRoofRainDrop() {
   if (!soundEnabled || !audioCtx || !rainLoopState) return;
   const now = audioCtx.currentTime;
@@ -589,7 +611,7 @@ function playRoofRainDrop() {
   filter.frequency.value = 420 + Math.random() * 260;
   filter.Q.value = 3.2;
   const gain = audioCtx.createGain();
-  gain.gain.setValueAtTime(0.16 + Math.random() * 0.08, now);
+  gain.gain.setValueAtTime(0.18 + Math.random() * 0.08, now);
   gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
   src.connect(filter);
   filter.connect(gain);
@@ -602,7 +624,7 @@ function startRainLoop() {
   if (!soundEnabled) return;
   initAudioContext();
   if (!audioCtx) return;
-  hazardVolume = 0.14;
+  hazardVolume = 0.04;
   const now = audioCtx.currentTime;
   const bufferSize = audioCtx.sampleRate * 4;
   const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
@@ -627,7 +649,7 @@ function startRainLoop() {
   filter.frequency.value = 820;
   const gain = audioCtx.createGain();
   gain.gain.setValueAtTime(0.001, now);
-  gain.gain.linearRampToValueAtTime(0.22, now + 0.9);
+  gain.gain.linearRampToValueAtTime(0.24, now + 0.9);
   noise.connect(filter);
   filter.connect(gain);
   gain.connect(audioCtx.destination);
@@ -662,7 +684,6 @@ function stopRainLoop() {
   } catch (e) {}
   rainLoopState = null;
 }
-
 function playSynthEffect(type) {
   if (!soundEnabled) return;
   initAudioContext();
@@ -892,7 +913,7 @@ const DEFAULT_STATE = {
   gender: 'female',
   clamp: 50,
   resource: 10,
-  goal: 'дорога к новой жизни и мечтам',
+  goal: 'путь к новой жизни и мечтам',
   goalType: 'dreams',
   artifact: 'артефакт памяти',
   hasFirstNote: false,
@@ -977,7 +998,7 @@ function buildEndingReflectionParts() {
 function formatText(rawText) {
   if (!rawText || typeof rawText !== 'string') return '';
   const safeArtifact = escapeHTML(gameState.artifact || 'артефакт памяти');
-  const safeGoal = escapeHTML(gameState.goal || 'дорога к новой жизни и мечтам');
+  const safeGoal = escapeHTML(gameState.goal || 'путь к новой жизни и мечтам');
 
   let text = rawText.split('{{ARTIFACT}}').join(safeArtifact);
   text = text.split('{{GOAL}}').join(safeGoal);
@@ -1055,8 +1076,8 @@ function preloadImageSrc(src) {
   preloadedImages[src] = img;
 }
 
-function preloadSceneAssets(scene) {
-  if (!scene || typeof STORY_SCENES === 'undefined') return;
+function preloadSingleSceneImages(scene) {
+  if (!scene) return;
   if (scene.img) preloadImageSrc(scene.img);
   if (Array.isArray(scene.steps)) {
     scene.steps.forEach(function(st) {
@@ -1065,6 +1086,20 @@ function preloadSceneAssets(scene) {
   }
 }
 
+function preloadSceneAssets(scene) {
+  if (!scene || typeof STORY_SCENES === 'undefined') return;
+  preloadSingleSceneImages(scene);
+  if (scene.nextScene && STORY_SCENES[scene.nextScene]) {
+    preloadSingleSceneImages(STORY_SCENES[scene.nextScene]);
+  }
+  if (Array.isArray(scene.choices)) {
+    scene.choices.forEach(function(ch) {
+      if (ch.next && STORY_SCENES[ch.next]) {
+        preloadSingleSceneImages(STORY_SCENES[ch.next]);
+      }
+    });
+  }
+}
 function updateHUD() {
   gameState.clamp = Math.max(0, Math.min(100, gameState.clamp));
   gameState.resource = Math.max(0, Math.min(100, gameState.resource));
@@ -1096,6 +1131,9 @@ function restoreSceneVisualState(sceneId) {
     }
     if (wipeHint) wipeHint.style.display = 'none';
   }
+
+  const existingModal = document.getElementById('journal-modal');
+  if (existingModal) existingModal.remove();
 
   const bgEl = document.getElementById('bg-image');
   if (bgEl) {
@@ -1159,6 +1197,7 @@ function setBackgroundImage(imgSrc, onReady) {
   };
   tester.src = imgSrc;
 }
+
 function applySceneEffect(effectName) {
   if (!effectName) return;
   const frost = document.getElementById('frost');
@@ -1369,7 +1408,7 @@ function goToScene(sceneId, onSceneReady) {
   const chapterEl = document.getElementById('chapter-title');
   if (chapterEl) chapterEl.textContent = formatText(scene.chapter || '');
   if (scene.fadeOutMusic) {
-    fadeOutAllBgMusic(2800);
+    fadeOutAllBgMusic(scene.fadeOutDurationMs || 2800);
   } else if (scene.sound) {
     playBgMusic(scene.sound, scene.soundFadeInMs || 2200, false, scene.soundVolume);
   }
@@ -1430,7 +1469,6 @@ function createTextChunk(rawText, isAuthorBox, authorPromptText, hasSoundCheck) 
 }
 
 function getDelayDuration(delayProp) {
-  if (!soundEnabled) return 0;
   if (typeof delayProp === 'number' && delayProp > 0) {
     return delayProp;
   }
@@ -1555,13 +1593,15 @@ function renderDisclaimerSlider(scene, textContainer, choicesContainer) {
   });
   updateSlide(0);
 }
-
 function renderCurrentStep() {
   const scene = STORY_SCENES[gameState.currentScene];
   const textContainer = document.getElementById('story-text');
   const choicesContainer = document.getElementById('choices');
   if (!textContainer || !choicesContainer) return;
   choicesContainer.innerHTML = '';
+  try {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (e) {}
 
   if (Array.isArray(scene.slides) && scene.slides.length > 0) {
     renderDisclaimerSlider(scene, textContainer, choicesContainer);
@@ -1572,7 +1612,7 @@ function renderCurrentStep() {
     const step = scene.steps[currentStepIndex] || {};
     if (step.img !== undefined) setBackgroundImage(step.img);
     if (step.fadeOutMusic) {
-      fadeOutAllBgMusic(2800);
+      fadeOutAllBgMusic(step.fadeOutDurationMs || 2800);
     } else if (step.sound) {
       playBgMusic(step.sound, step.soundFadeInMs || 2200, false, step.soundVolume);
     }
@@ -1598,6 +1638,8 @@ function renderCurrentStep() {
     const goNextStep = function() {
       if (isTransitionLocked) return;
       lockTransitionBriefly(420);
+      if (step.btnSfx) playSfx(step.btnSfx);
+      if (step.btnSound) playBgMusic(step.btnSound, step.btnSoundFadeInMs || 2200, false, step.btnSoundVolume);
       currentStepIndex++;
       renderCurrentStep();
     };
@@ -1755,15 +1797,24 @@ function openExternalUrl(url) {
 
 function getSharePayload() {
   const shareTitle = 'Сквозь туман. Интерактивный путь через кризис';
-  const shareText = formatText('Я {{прошла|прошел}} через 5 витков в психологической новелле «Сквозь туман. Интерактивный путь через кризис».');
+  const shareText = formatText('Я {{прошла|прошел}} психологический тренажёр «Сквозь туман. Интерактивный путь через кризис». Попробуй пройти свой маршрут или загляни в канал автора за новыми играми: @psychologist_is_inside');
   return { url: SITE_URL, title: shareTitle, text: shareText };
 }
 
-function sendArtifactToPlatform(platform, canvas) {
+function sharePublicArtifact(platform) {
   const p = getSharePayload();
   const encodedUrl = encodeURIComponent(p.url);
   const encodedText = encodeURIComponent(p.text);
 
+  if (platform === 'copy') {
+    const fullText = p.text + ' ' + p.url;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(fullText).then(function() {
+        showComingSoonToast('Текст и ссылка на игру скопированы! 💛');
+      }).catch(function() {});
+    }
+    return;
+  }
   if (platform === 'tg') {
     const tgShareBase = ['https:', '', 't.me', 'share', 'url'].join('/');
     openExternalUrl(tgShareBase + '?url=' + encodedUrl + '&text=' + encodedText);
@@ -1777,24 +1828,7 @@ function sendArtifactToPlatform(platform, canvas) {
   if (platform === 'ok') {
     const okShareBase = ['https:', '', 'connect.ok.ru', 'offer'].join('/');
     openExternalUrl(okShareBase + '?url=' + encodedUrl + '&title=' + encodeURIComponent(p.title) + '&description=' + encodedText);
-    return;
   }
-  shareOrDownloadCanvas(canvas, 'skvoz_tuman_artefakt.png');
-}
-
-function sharePublicArtifact(platform) {
-  const p = getSharePayload();
-  if (platform === 'copy') {
-    const fullText = p.text + ' ' + p.url;
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(fullText).then(function() {
-        showComingSoonToast('Текст и ссылка на игру скопированы! 💛');
-      }).catch(function() {});
-    }
-    openCardModal('public', 'copy');
-    return;
-  }
-  openCardModal('public', platform);
 }
 
 function createSvgIcon(pathD, isStroke) {
@@ -1831,7 +1865,7 @@ function renderShareFooter(container) {
   footer.className = 'share-footer';
   const label = document.createElement('div');
   label.className = 'share-footer-title';
-  label.textContent = 'Поделиться артефактом прохождения (без личных записей):';
+  label.textContent = 'Поделиться ссылкой на игру (без личных записей):';
   footer.appendChild(label);
 
   const row = document.createElement('div');
@@ -2059,9 +2093,13 @@ function buildScaleReflectionData(startVal, endVal) {
     };
   }
 
+  const selfCareAction = gameState.gender === 'male'
+    ? 'выйди на свежий воздух или сделай лёгкую разминку, поговори с тем, кому доверяешь.'
+    : 'укутайся в плед или поговори с тем, кому доверяешь.';
+
   return {
     deltaLine: deltaLine,
-    mainText: 'Напряжение выросло (с ' + s + ' до ' + e + '). Не пугайся этого — в психологии так бывает, когда «заморозка» и оцепенение начинают таять, и ты впервые за долгое время разрешаешь себе по-настоящему почувствовать боль или злость. Это не откат, а разморозка чувств. Прямо сейчас не спеши бежать в дела: сделай ещё пару медленных выдохов, умойся прохладной водой, укутайся в плед или поговори с тем, кому доверяешь.',
+    mainText: 'Напряжение выросло (с ' + s + ' до ' + e + '). Не пугайся этого — с психикой так бывает, когда эмоциональное оцепенение начинает таять, и ты впервые за долгое время разрешаешь себе по-настоящему почувствовать боль или злость. Это не откат, а разморозка чувств. Прямо сейчас не спеши бежать в дела: сделай ещё пару медленных выдохов, умойся прохладной водой, ' + selfCareAction,
     supportText: 'Если чувствуешь, что поднимается слишком много и справляться в одиночку тяжело — не оставайся с этим один на один: поговори с близким человеком, обратись к психологу или позвони на круглосуточную горячую линию психологической помощи (в РФ: 8-800-333-44-34 или 112).'
   };
 }
@@ -2849,7 +2887,7 @@ function buildCleanJournalCanvas(bgImg) {
   ctx.fillText('Личный Ресурс: 100%   •   Зажим: 0%', 540, 348, 820);
   ctx.fillStyle = '#fde68a';
   ctx.font = '23px sans-serif';
-  const startGoal = truncateCardAnswer(gameState.goal ? gameState.goal : 'дорога к новой жизни и мечтам', 48);
+  const startGoal = truncateCardAnswer(gameState.goal ? gameState.goal : 'путь к новой жизни и мечтам', 48);
   ctx.fillText('Точка старта: ' + startGoal, 540, 390, 820);
   const entries = gameState.journal.slice(0, 4).map(function(entry) {
     return {
@@ -2880,7 +2918,7 @@ function buildCleanJournalCanvas(bgImg) {
   }
   ctx.textAlign = 'left';
   let y = 468;
-  const maxY = 1715;
+  const maxY = 1690;
   const textMaxWidth = 840;
   entries.forEach(function(entry, idx) {
     if (y >= maxY) return;
@@ -2894,66 +2932,12 @@ function buildCleanJournalCanvas(bgImg) {
     y += gapAfter;
   });
   ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(253, 246, 233, 0.85)';
-  ctx.font = '24px sans-serif';
-  ctx.fillText('СКВОЗЬ ТУМАН • ' + SITE_DISPLAY_HOST, 540, 1790, 860);
-  return canvas;
-}
-
-function buildPublicArtifactCanvas(bgImg) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1080;
-  canvas.height = 1920;
-  const ctx = canvas.getContext('2d');
-  drawCardFrame(ctx, bgImg, ['#3b2d1f', '#8c5a2b', '#261b12'], 'rgba(246, 194, 107, 0.65)');
-  const dateStr = new Date().toLocaleDateString('ru-RU');
-  ctx.fillStyle = 'rgba(246, 194, 107, 0.16)';
-  ctx.fillRect(110, 102, 860, 44);
   ctx.fillStyle = '#fde68a';
-  ctx.font = 'bold 21px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('АРТЕФАКТ ПРОХОЖДЕНИЯ • ' + dateStr, 540, 131, 820);
-  ctx.fillStyle = '#f6c26b';
-  ctx.font = 'bold 46px sans-serif';
-  ctx.fillText('ПУТЬ СКВОЗЬ ТУМАН ПРОЙДЕН', 540, 210, 860);
-  ctx.fillStyle = '#fde68a';
-  ctx.font = '26px sans-serif';
-  const safeSymbol = truncateCardAnswer(gameState.artifact || 'артефакт памяти', 46);
-  ctx.fillText('Символ пути: ' + safeSymbol, 540, 265, 860);
-  ctx.fillStyle = 'rgba(246, 194, 107, 0.14)';
-  ctx.fillRect(110, 300, 860, 114);
-  ctx.strokeStyle = 'rgba(246, 194, 107, 0.35)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(110, 300, 860, 114);
-  ctx.fillStyle = '#fef3c7';
-  ctx.font = 'bold 26px sans-serif';
-  ctx.fillText('Личный Ресурс: 100%   •   Зажим: 0%', 540, 348, 820);
-  ctx.fillStyle = '#fde68a';
-  ctx.font = '23px sans-serif';
-  const startGoal = truncateCardAnswer(gameState.goal ? gameState.goal : 'дорога к новой жизни и мечтам', 48);
-  ctx.fillText('Точка старта: ' + startGoal, 540, 390, 820);
-  ctx.textAlign = 'left';
-  let y = 500;
-  const maxY = 1710;
-  const manifestLines = [
-    formatText('1. Я благодарю эту машину и это прошлое за весь пройденный опыт.'),
-    formatText('2. Мне жаль, что всё сломалось, но я больше в этом не {{виновата|виноват}}.'),
-    formatText('3. Я беру свой опыт, оставляю боль и выбираю жить.')
-  ];
-  ctx.fillStyle = '#f6c26b';
-  ctx.font = 'bold 30px sans-serif';
-  ctx.fillText('Точка опоры в настоящем:', 115, y);
-  y += 60;
-  manifestLines.forEach(function(line) {
-    ctx.fillStyle = '#fdf6e9';
-    ctx.font = '28px sans-serif';
-    y = wrapCanvasText(ctx, line, 115, y, 840, 42, maxY);
-    y += 38;
-  });
-  ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(253, 246, 233, 0.85)';
-  ctx.font = '24px sans-serif';
-  ctx.fillText('СКВОЗЬ ТУМАН • ' + SITE_DISPLAY_HOST, 540, 1790, 860);
+  ctx.font = 'bold 23px sans-serif';
+  ctx.fillText('Telegram автора: @psychologist_is_inside', 540, 1756, 860);
+  ctx.fillStyle = 'rgba(253, 246, 233, 0.8)';
+  ctx.font = '21px sans-serif';
+  ctx.fillText('СКВОЗЬ ТУМАН • ' + SITE_DISPLAY_HOST, 540, 1796, 860);
   return canvas;
 }
 
@@ -2978,7 +2962,7 @@ function buildResistanceCardCanvas(bgImg) {
   ctx.fillText('Темы, которые психика пока оставила за закрытой дверью:', 540, 265, 860);
   ctx.textAlign = 'left';
   let y = 335;
-  const maxY = 1690;
+  const maxY = 1665;
   const skipped = getSkippedJournalItems();
   skipped.forEach(function(item, idx) {
     if (y >= maxY) return;
@@ -3011,9 +2995,12 @@ function buildResistanceCardCanvas(bgImg) {
     );
   }
   ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
-  ctx.font = '24px sans-serif';
-  ctx.fillText('СКВОЗЬ ТУМАН • ' + SITE_DISPLAY_HOST, 540, 1790, 860);
+  ctx.fillStyle = '#bee3f8';
+  ctx.font = 'bold 23px sans-serif';
+  ctx.fillText('Telegram автора: @psychologist_is_inside', 540, 1756, 860);
+  ctx.fillStyle = 'rgba(226, 232, 240, 0.8)';
+  ctx.font = '21px sans-serif';
+  ctx.fillText('СКВОЗЬ ТУМАН • ' + SITE_DISPLAY_HOST, 540, 1796, 860);
   return canvas;
 }
 
@@ -3092,7 +3079,7 @@ function shareOrDownloadCanvas(canvas, customFileName) {
   }, 'image/png');
 }
 
-function openCardModal(mode, sharePlatform) {
+function openCardModal(mode) {
   const cardMode = mode || 'personal';
   const existing = document.getElementById('journal-modal');
   if (existing) existing.remove();
@@ -3104,15 +3091,12 @@ function openCardModal(mode, sharePlatform) {
   previewImg.style.cssText = 'max-height:62vh;width:auto;max-width:100%;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,0.8);border:1px solid rgba(246,194,107,0.45);display:block;transition:max-height 0.3s ease;';
   const renderByMode = function(bgImg) {
     if (cardMode === 'resistance') return buildResistanceCardCanvas(bgImg);
-    if (cardMode === 'public') return buildPublicArtifactCanvas(bgImg);
     return buildCleanJournalCanvas(bgImg);
   };
   let activeCanvas = renderByMode(null);
   previewImg.src = activeCanvas.toDataURL('image/png');
   const bgSrc = cardMode === 'resistance' ? 'img/obochina1.jpg' : 'img/horizon.jpg';
-  const fileName = cardMode === 'resistance'
-    ? 'karta_soprotivleniya.png'
-    : (cardMode === 'public' ? 'skvoz_tuman_artefakt.png' : 'putevoy_list.png');
+  const fileName = cardMode === 'resistance' ? 'karta_soprotivleniya.png' : 'putevoy_list.png';
   const tryApplyPhotoBg = function(bgImg) {
     try {
       const photoCanvas = renderByMode(bgImg);
@@ -3179,45 +3163,31 @@ function openCardModal(mode, sharePlatform) {
   dlBtn.type = 'button';
   dlBtn.className = 'btn next-step-btn';
   dlBtn.style.cssText = 'text-align:center;flex:1 1 58%;';
-  if (cardMode === 'public' && sharePlatform && sharePlatform !== 'copy') {
-    const labels = {
-      tg: '📤 Отправить в Telegram',
-      vk: '📤 Отправить ВКонтакте',
-      ok: '📤 Отправить в Одноклассники'
-    };
-    dlBtn.textContent = labels[sharePlatform] || '📤 Отправить';
-    dlBtn.onclick = function() {
-      sendArtifactToPlatform(sharePlatform, activeCanvas);
-    };
-  } else {
-    dlBtn.textContent = '📤 Поделиться / Сохранить';
-    dlBtn.onclick = function() {
-      shareOrDownloadCanvas(activeCanvas, fileName);
-    };
-  }
+  dlBtn.textContent = '📤 Поделиться / Сохранить';
+  dlBtn.onclick = function() {
+    shareOrDownloadCanvas(activeCanvas, fileName);
+  };
   btnRow.appendChild(screenshotModeBtn);
   btnRow.appendChild(backBtn);
   btnRow.appendChild(dlBtn);
-  if (cardMode !== 'public') {
-    const copyTextBtn = document.createElement('button');
-    copyTextBtn.type = 'button';
-    copyTextBtn.className = 'btn';
-    copyTextBtn.style.cssText = 'text-align:center;flex:1 1 100%;font-size:13px;padding:9px 12px;';
-    copyTextBtn.textContent = '📋 Скопировать записи текстом';
-    copyTextBtn.onclick = function() {
-      const plain = buildCardPlainText(cardMode);
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(plain).then(function() {
-          showComingSoonToast('Все твои записи скопированы в буфер обмена 💛');
-        }).catch(function() {
-          showComingSoonToast('Нажми «📸 Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
-        });
-      } else {
+  const copyTextBtn = document.createElement('button');
+  copyTextBtn.type = 'button';
+  copyTextBtn.className = 'btn';
+  copyTextBtn.style.cssText = 'text-align:center;flex:1 1 100%;font-size:13px;padding:9px 12px;';
+  copyTextBtn.textContent = '📋 Скопировать записи текстом';
+  copyTextBtn.onclick = function() {
+    const plain = buildCardPlainText(cardMode);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(plain).then(function() {
+        showComingSoonToast('Все твои записи скопированы в буфер обмена 💛');
+      }).catch(function() {
         showComingSoonToast('Нажми «📸 Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
-      }
-    };
-    btnRow.appendChild(copyTextBtn);
-  }
+      });
+    } else {
+      showComingSoonToast('Нажми «📸 Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
+    }
+  };
+  btnRow.appendChild(copyTextBtn);
   overlay.appendChild(previewImg);
   overlay.appendChild(hintText);
   overlay.appendChild(btnRow);
@@ -3301,6 +3271,8 @@ function resetFullGame() {
     wipeCanvas.style.webkitBackdropFilter = 'none';
   }
   if (wipeHint) wipeHint.style.display = 'none';
+  const existingModal = document.getElementById('journal-modal');
+  if (existingModal) existingModal.remove();
   const bgEl = document.getElementById('bg-image');
   if (bgEl) bgEl.style.filter = '';
   const restartBtn = document.getElementById('restart-btn');
