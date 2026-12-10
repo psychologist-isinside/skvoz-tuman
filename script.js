@@ -3365,8 +3365,6 @@ function openPauseModal() {
   const browserHelpEl = document.getElementById('browser-help');
   if (browserHelpEl) {
     browserHelpEl.open = false;
-    browserHelpEl.style.display = (sceneId === 'disclaimer') ? 'block' : 'none';
-  }
 
   const frost = document.getElementById('frost');
   const prevFrostOpacity = frost ? frost.style.opacity : '';
