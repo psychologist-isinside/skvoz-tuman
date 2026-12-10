@@ -21,6 +21,7 @@ let resetConfirmTimer = null;
 let isTransitionLocked = false;
 const preloadedImages = {};
 const preloadedAudio = {};
+const preloadedMusicBlobs = {};
 
 const SITE_DISPLAY_HOST = 'psychologist-isinside.github.io/skvoz-tuman';
 const SITE_URL = ['https:', '', 'psychologist-isinside.github.io', 'skvoz-tuman', ''].join('/');
@@ -29,18 +30,50 @@ const DONATE_URL = ['https:', '', 'yoomoney.ru', 'to', '4100119700841134'].join(
 const TG_SDK_URL = ['https:', '', 'telegram.org', 'js', 'telegram-web-app.js'].join('/');
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
+const NEXT_MUSIC_MAP = {
+  disclaimer: 'sound/napryzenie.mp3',
+  start: 'sound/napryzenie.mp3',
+  prologue_2: 'sound/trevoga.mp3',
+  prologue_3: 'sound/trevoga.mp3',
+  ch1_exit: 'sound/agressiy.mp3',
+  ch2_exit: 'sound/nostalgiy.mp3',
+  ch3_exit: 'sound/depress.mp3',
+  ch4_thermos: 'sound/rassvet.mp3',
+  ch4_exit: 'sound/rassvet.mp3'
+};
+
+function preloadMusicInBackground(src) {
+  if (!src || Object.prototype.hasOwnProperty.call(preloadedMusicBlobs, src)) return;
+  preloadedMusicBlobs[src] = 'loading';
+  try {
+    fetch(src)
+      .then(function(res) {
+        if (!res.ok) throw new Error('fetch_fail');
+        return res.blob();
+      })
+      .then(function(blob) {
+        preloadedMusicBlobs[src] = URL.createObjectURL(blob);
+      })
+      .catch(function() {
+        delete preloadedMusicBlobs[src];
+      });
+  } catch (e) {
+    delete preloadedMusicBlobs[src];
+  }
+}
+
+function resolveMusicSrc(src) {
+  if (src && preloadedMusicBlobs[src] && preloadedMusicBlobs[src] !== 'loading') {
+    return preloadedMusicBlobs[src];
+  }
+  return src;
+}
+
 function lockTransitionBriefly(ms) {
   isTransitionLocked = true;
   setTimeout(function() {
     isTransitionLocked = false;
   }, ms || 420);
-}
-
-function hidePreloader() {
-  const pre = document.getElementById('preloader');
-  if (pre && !pre.classList.contains('hidden')) {
-    pre.classList.add('hidden');
-  }
 }
 
 function getTelegramWebApp() {
@@ -62,10 +95,11 @@ function initTelegramApp() {
   try {
     const isTg =
       window.location.hash.indexOf('tgWebAppData') !== -1 ||
-      window.location.search.indexOf('tgWebAppData') !== -1 ||
-      (window.Telegram && window.Telegram.WebApp);
+      window.location.search.indexOf('tgWebAppData') !== -1;
 
-    if (!isTg) return;
+    if (!isTg && !(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData)) {
+      return;
+    }
 
     const applyTgSettings = function() {
       const tg = getTelegramWebApp();
@@ -92,7 +126,6 @@ function initTelegramApp() {
     }
   } catch (e) {}
 }
-
 function initAudioContext() {
   try {
     if (!audioCtx) {
@@ -183,7 +216,8 @@ function resetAudioSlotCleanly(el) {
 }
 
 function clearBgLoopWatchers() {
-  ['bg-audio-a', 'bg-audio-b'].forEach(function(id) {
+  const slots = new Array('bg-audio-a', 'bg-audio-b');
+  slots.forEach(function(id) {
     const el = document.getElementById(id);
     if (el) {
       el.ontimeupdate = null;
@@ -219,7 +253,6 @@ function attachSeamlessLoopWatcher(audioEl, src) {
     }
   };
 }
-
 function fadeOutAllBgMusic(durationMs) {
   if (crossfadeTimer) {
     clearInterval(crossfadeTimer);
@@ -303,8 +336,8 @@ function playBgMusic(src, customDurationMs, forceRestartLoop, customVolume) {
     if (currentBgTrack === src) currentBgTrack = '';
   };
   incomingEl.muted = false;
-  incomingEl.preload = 'none';
-  incomingEl.src = src;
+  incomingEl.preload = 'auto';
+  incomingEl.src = resolveMusicSrc(src);
   incomingEl.loop = false;
   incomingEl.currentTime = 0;
   incomingEl.volume = isLoopCrossfade ? 0.01 : targetVol;
@@ -480,7 +513,6 @@ function stopHoldAudio() {
   } catch (e) {}
   activeHoldAudio = null;
 }
-
 function playSfx(pathOrArray, onCompleteCallback, onDurationKnown) {
   if (!pathOrArray) {
     if (typeof onCompleteCallback === 'function') onCompleteCallback();
@@ -627,7 +659,6 @@ function playRoofRainDrop() {
   gain.connect(audioCtx.destination);
   src.start(now);
 }
-
 function startRainLoop() {
   stopRainLoop();
   if (!soundEnabled) return;
@@ -761,7 +792,8 @@ function playSynthEffect(type) {
     return;
   }
   if (type === 'sound_check') {
-    [528, 660, 792].forEach(function(freq, i) {
+    const freqs = new Array(528, 660, 792);
+    freqs.forEach(function(freq, i) {
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = 'sine';
@@ -778,11 +810,11 @@ function playSynthEffect(type) {
   }
   if (type === 'manifest_chord_1' || type === 'manifest_chord_2' || type === 'manifest_chord_3') {
     const chordMap = {
-      manifest_chord_1: [528],
-      manifest_chord_2: [528, 660],
-      manifest_chord_3: [528, 660, 792]
+      manifest_chord_1: new Array(528),
+      manifest_chord_2: new Array(528, 660),
+      manifest_chord_3: new Array(528, 660, 792)
     };
-    const freqs = chordMap[type] || [528];
+    const freqs = chordMap[type] || new Array(528);
     freqs.forEach(function(freq, i) {
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
@@ -838,7 +870,8 @@ function playSynthEffect(type) {
     return;
   }
   if (type === 'thaw_drops') {
-    [0, 0.45, 0.95, 1.55].forEach(function(offset) {
+    const offsets = new Array(0, 0.45, 0.95, 1.55);
+    offsets.forEach(function(offset) {
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = 'sine';
@@ -856,11 +889,11 @@ function playSynthEffect(type) {
 
 function clearAllTimers() {
   activeTimeouts.forEach(function(id) { clearTimeout(id); });
-  activeTimeouts = [];
+  activeTimeouts = new Array();
   activeIntervals.forEach(function(id) { clearInterval(id); });
-  activeIntervals = [];
+  activeIntervals = new Array();
   activeRafs.forEach(function(id) { cancelAnimationFrame(id); });
-  activeRafs = [];
+  activeRafs = new Array();
   stopHazard();
   stopRainLoop();
   stopHoldAudio();
@@ -894,8 +927,7 @@ function stopHazard() {
   const hazardEl = document.getElementById('hazard');
   if (hazardEl) hazardEl.classList.remove('hazard-active');
 }
-
-const JOURNAL_META = [
+const JOURNAL_META = new Array(
   {
     id: 'note_1',
     title: 'Признание того, что заглохло',
@@ -916,7 +948,7 @@ const JOURNAL_META = [
     title: 'Главный инсайт и обещание себе',
     prompt: 'Какой главный вывод или бережное обещание себе я забираю в свою новую жизнь?'
   }
-];
+);
 
 const DEFAULT_STATE = {
   currentScene: 'disclaimer',
@@ -930,7 +962,7 @@ const DEFAULT_STATE = {
   startScale: null,
   endScale: null,
   completedAt: null,
-  journal: []
+  journal: new Array()
 };
 
 let gameState = loadState();
@@ -945,7 +977,7 @@ function saveState() {
 function loadState() {
   try {
     const saved = localStorage.getItem('loop_novel_save');
-    if (!saved) return Object.assign({}, DEFAULT_STATE, { journal: [] });
+    if (!saved) return Object.assign({}, DEFAULT_STATE, { journal: new Array() });
     const parsed = JSON.parse(saved);
     if (
       parsed.currentScene === 'ending' &&
@@ -953,13 +985,13 @@ function loadState() {
       Date.now() - parsed.completedAt >= ONE_DAY_MS
     ) {
       localStorage.removeItem('loop_novel_save');
-      return Object.assign({}, DEFAULT_STATE, { journal: [] });
+      return Object.assign({}, DEFAULT_STATE, { journal: new Array() });
     }
     return Object.assign({}, DEFAULT_STATE, parsed, {
-      journal: Array.isArray(parsed.journal) ? parsed.journal : []
+      journal: Array.isArray(parsed.journal) ? parsed.journal : new Array()
     });
   } catch (e) {
-    return Object.assign({}, DEFAULT_STATE, { journal: [] });
+    return Object.assign({}, DEFAULT_STATE, { journal: new Array() });
   }
 }
 
@@ -971,7 +1003,7 @@ function escapeHTML(str) {
 
 function getSkippedJournalItems() {
   const answeredIds = new Set(
-    (gameState.journal || [])
+    (gameState.journal || new Array())
       .filter(function(item) { return item && item.answer && item.answer.trim().length > 0; })
       .map(function(item) { return item.id; })
   );
@@ -981,7 +1013,7 @@ function getSkippedJournalItems() {
 }
 
 function buildEndingReflectionParts() {
-  const totalNotes = (gameState.journal || []).filter(function(item) {
+  const totalNotes = (gameState.journal || new Array()).filter(function(item) {
     return item && item.answer && item.answer.trim().length > 0;
   }).length;
 
@@ -1059,7 +1091,6 @@ function formatText(rawText) {
   text = text.split('undefined').join('').trim();
   return text;
 }
-
 function addJournalEntry(question, answer, journalId) {
   const cleanQ = formatText(question).replace(/:$/, '').trim();
   const cleanA = (answer || '').trim();
@@ -1110,6 +1141,7 @@ function preloadSceneAssets(scene) {
     });
   }
 }
+
 function updateHUD() {
   gameState.clamp = Math.max(0, Math.min(100, gameState.clamp));
   gameState.resource = Math.max(0, Math.min(100, gameState.resource));
@@ -1207,7 +1239,6 @@ function setBackgroundImage(imgSrc, onReady) {
   };
   tester.src = imgSrc;
 }
-
 function applySceneEffect(effectName) {
   if (!effectName) return;
   const frost = document.getElementById('frost');
@@ -1409,6 +1440,9 @@ function goToScene(sceneId, onSceneReady) {
   currentStepIndex = 0;
   const scene = STORY_SCENES[sceneId];
   preloadSceneAssets(scene);
+  if (NEXT_MUSIC_MAP[sceneId]) {
+    preloadMusicInBackground(NEXT_MUSIC_MAP[sceneId]);
+  }
   if (typeof scene.setClamp === 'number') gameState.clamp = scene.setClamp;
   if (typeof scene.setResource === 'number') gameState.resource = scene.setResource;
   if (typeof scene.clampDelta === 'number') gameState.clamp += scene.clampDelta;
@@ -1436,7 +1470,6 @@ function goToScene(sceneId, onSceneReady) {
     onSceneReady();
   }
 }
-
 function createTextChunk(rawText, isAuthorBox, authorPromptText, hasSoundCheck) {
   const card = document.createElement('div');
   card.className = 'text-chunk';
@@ -1489,7 +1522,7 @@ function getDelayDuration(delayProp) {
 function applyButtonFillDelay(buttonOrContainer, delayMs) {
   if (!buttonOrContainer || !delayMs || delayMs <= 0) return;
   const buttons = buttonOrContainer.tagName === 'BUTTON'
-    ? [buttonOrContainer]
+    ? new Array(buttonOrContainer)
     : Array.from(buttonOrContainer.querySelectorAll('button.btn'));
   buttons.forEach(function(btn) {
     btn.style.setProperty('--fill-duration', (delayMs / 1000) + 's');
@@ -1501,7 +1534,7 @@ function applyButtonFillDelay(buttonOrContainer, delayMs) {
 }
 
 function renderDisclaimerSlider(scene, textContainer, choicesContainer) {
-  const slides = scene.slides || [];
+  const slides = scene.slides || new Array();
   let slideIdx = 0;
   const card = document.createElement('div');
   card.className = 'text-chunk disclaimer-slider';
@@ -1603,7 +1636,6 @@ function renderDisclaimerSlider(scene, textContainer, choicesContainer) {
   });
   updateSlide(0);
 }
-
 function renderCurrentStep() {
   const scene = STORY_SCENES[gameState.currentScene];
   const textContainer = document.getElementById('story-text');
@@ -1766,7 +1798,7 @@ function wrapParagraphs(htmlOrText) {
   const openTag = lt + 'p' + gt;
   const closeTag = lt + '/p' + gt;
   const lines = htmlOrText.split('\n');
-  const result = [];
+  const result = new Array();
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
     if (line.length > 0) {
@@ -1805,16 +1837,10 @@ function openExternalUrl(url) {
   } catch (e) {}
 
   try {
-    const a = document.createElement('a');
-    a.href = fullUrl;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    a.style.display = 'none';
-    document.body.appendChild(a);
-    a.click();
-    safeTimeout(function() {
-      if (a.parentNode) document.body.removeChild(a);
-    }, 500);
+    const opened = window.open(fullUrl, '_blank', 'noopener,noreferrer');
+    if (!opened) {
+      window.location.href = fullUrl;
+    }
   } catch (e) {
     window.location.href = fullUrl;
   }
@@ -1845,15 +1871,6 @@ function sharePublicArtifact(platform) {
     return;
   }
 
-  if (platform === 'native' && navigator.share) {
-    navigator.share({
-      title: p.title,
-      text: p.text,
-      url: p.url
-    }).catch(function() {});
-    return;
-  }
-
   if (platform === 'tg') {
     const tgShareBase = ['https:', '', 't.me', 'share', 'url'].join('/');
     openExternalUrl(tgShareBase + '?url=' + encodedUrl + '&text=' + encodedText);
@@ -1869,7 +1886,6 @@ function sharePublicArtifact(platform) {
     openExternalUrl(okShareBase + '?url=' + encodedUrl + '&title=' + encodeURIComponent(p.title) + '&description=' + encodedText);
   }
 }
-
 function createSvgIcon(pathD, isStroke) {
   const ns = ['http:', '', 'www.w3.org', '2000', 'svg'].join('/');
   const svg = document.createElementNS(ns, 'svg');
@@ -1909,7 +1925,7 @@ function renderShareFooter(container) {
 
   const row = document.createElement('div');
   row.className = 'share-icons';
-  const items = [
+  const items = new Array(
     {
       id: 'tg',
       title: 'Поделиться в Telegram',
@@ -1934,7 +1950,7 @@ function renderShareFooter(container) {
       d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1',
       stroke: true
     }
-  ];
+  );
   items.forEach(function(item) {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -1953,7 +1969,7 @@ function renderShareFooter(container) {
 
 function renderChoices(scene, container) {
   if (!Array.isArray(scene.choices)) return;
-  const totalNotes = (gameState.journal || []).filter(function(item) {
+  const totalNotes = (gameState.journal || new Array()).filter(function(item) {
     return item && item.answer && item.answer.trim().length > 0;
   }).length;
   const skippedCount = getSkippedJournalItems().length;
@@ -2044,7 +2060,6 @@ function buildProgressDotsRow(totalCount, currentIdx) {
   }
   return row;
 }
-
 function buildScaleGridElement(initialValue, onSelect) {
   const box = document.createElement('div');
   box.className = 'scale-box';
@@ -2058,7 +2073,7 @@ function buildScaleGridElement(initialValue, onSelect) {
 
   const strip = document.createElement('div');
   strip.className = 'scale-strip';
-  const segments = [];
+  const segments = new Array();
 
   const updateVisualSelection = function(val) {
     segments.forEach(function(seg, idx) {
@@ -2139,7 +2154,7 @@ function buildScaleReflectionData(startVal, endVal) {
   return {
     deltaLine: deltaLine,
     mainText: 'Напряжение выросло (с ' + s + ' до ' + e + '). Не пугайся этого — с психикой так бывает, когда эмоциональное оцепенение начинает таять, и ты впервые за долгое время разрешаешь себе по-настоящему почувствовать боль или злость. Это не откат, а разморозка чувств. Прямо сейчас не спеши бежать в дела: сделай ещё пару медленных выдохов, умойся прохладной водой, ' + selfCareAction,
-    supportText: 'Если чувствуешь, что поднимается слишком много и справляться в одиночку тяжело — не оставайся с этим один на один: поговори с близким человеком, обратись к психологу или позвони на круглосуточную горячую линию психологической помощи (в РФ: 8-800-333-44-34 или 112).'
+    supportText: 'Если чувствуешь, что поднимается слишком много и справляться в одиночку тяжело — не оставайся с этим один на один: поговори с близким человеком, обратись к психологу или позвони на круглосуточную горячую линию психологической помощи (в РФ: <a href="tel:88003334434" style="color:#fde68a;text-decoration:underline;">8-800-333-44-34</a> или <a href="tel:112" style="color:#fde68a;text-decoration:underline;">112</a>).'
   };
 }
 
@@ -2183,6 +2198,7 @@ function renderJournalInputBlock(scene, container) {
   };
   container.appendChild(btn);
 }
+
 function renderPractice(scene, container) {
   const type = scene.practice;
 
@@ -2291,9 +2307,8 @@ function renderPractice(scene, container) {
     renderJournalInputBlock(scene, container);
     return;
   }
-
   if (type === 'grounding') {
-    const tasks = [
+    const tasks = new Array(
       {
         label: 'ВКЛЮЧИТЬ АВАРИЙКУ',
         img: 'img/tuman.jpg',
@@ -2322,7 +2337,7 @@ function renderPractice(scene, container) {
         authorMsg: 'Протяни руку к своему стакану с водой, который ты {{поставила|поставил}} рядом в начале пути, и сделай один медленный прохладный глоток. Почувствуй, как вода освежает горло, и сделай спокойный выдох.',
         action: null
       }
-    ];
+    );
     const textContainer = document.getElementById('story-text');
     let taskIdx = 0;
 
@@ -2509,9 +2524,8 @@ function renderPractice(scene, container) {
     container.appendChild(btn);
     return;
   }
-
   if (type === 'toggles') {
-    const items = [
+    const items = new Array(
       {
         title: 'Решения других людей',
         correct: 'down',
@@ -2537,7 +2551,7 @@ function renderPractice(scene, container) {
         correct: 'up',
         hint: 'Выбор следующего шага всегда остаётся за тобой. Подними рычаг вверх.'
       }
-    ];
+    );
     let toggleIdx = 0;
 
     const renderCurrentToggle = function() {
@@ -2643,12 +2657,12 @@ function renderPractice(scene, container) {
     square.onclick = function() {
       if (started) return;
       started = true;
-      const phases = [
+      const phases = new Array(
         { label: 'ВДОХ (4с)', scale: 1.24, shadow: '0 0 28px rgba(99, 179, 237, 0.7)' },
         { label: 'ЗАДЕРЖКА (4с)', scale: 1.24, shadow: '0 0 36px rgba(236, 201, 75, 0.7)' },
         { label: 'ВЫДОХ (4с)', scale: 0.92, shadow: '0 0 12px rgba(99, 179, 237, 0.3)' },
         { label: 'ТИШИНА (4с)', scale: 0.92, shadow: 'none' }
-      ];
+      );
       let cycle = 1;
       let phaseIdx = 0;
       const runPhase = function() {
@@ -2687,7 +2701,6 @@ function renderPractice(scene, container) {
     };
     return;
   }
-
   if (type === 'wipe_glass') {
     const canvas = document.getElementById('wipe-canvas');
     const hint = document.getElementById('wipe-hint');
@@ -2803,11 +2816,11 @@ function renderPractice(scene, container) {
     gameState.resource = 100;
     updateHUD();
     saveState();
-    const phrases = [
+    const phrases = new Array(
       'Я БЛАГОДАРЮ ЭТУ МАШИНУ И ЭТО ПРОШЛОЕ ЗА ВСЁ, ЧТО БЫЛО.',
       'МНЕ ЖАЛЬ, ЧТО ВСЁ СЛОМАЛОСЬ, НО Я БОЛЬШЕ В ЭТОМ НЕ {{ВИНОВАТА|ВИНОВАТ}}.',
       'Я БЕРУ СВОЙ ОПЫТ, ОСТАВЛЯЮ БОЛЬ И ВЫБИРАЮ ЖИТЬ.'
-    ];
+    );
     let phraseIdx = 0;
 
     const renderCurrentManifestPhrase = function() {
@@ -2866,7 +2879,6 @@ function renderPractice(scene, container) {
     renderCurrentManifestPhrase();
   }
 }
-
 function truncateCardAnswer(str, maxChars) {
   const clean = String(str || '').replace(/\s+/g, ' ').trim();
   if (clean.length <= maxChars) return clean;
@@ -2901,7 +2913,8 @@ function buildCleanJournalCanvas(bgImg) {
   canvas.width = 1080;
   canvas.height = 1920;
   const ctx = canvas.getContext('2d');
-  drawCardFrame(ctx, bgImg, ['#3b2d1f', '#8c5a2b', '#261b12'], 'rgba(246, 194, 107, 0.65)');
+  const colors = new Array('#3b2d1f', '#8c5a2b', '#261b12');
+  drawCardFrame(ctx, bgImg, colors, 'rgba(246, 194, 107, 0.65)');
   const dateStr = new Date().toLocaleDateString('ru-RU');
   ctx.fillStyle = 'rgba(246, 194, 107, 0.16)';
   ctx.fillRect(110, 102, 860, 44);
@@ -2979,13 +2992,13 @@ function buildCleanJournalCanvas(bgImg) {
   ctx.fillText('СКВОЗЬ ТУМАН • ' + SITE_DISPLAY_HOST, 540, 1796, 860);
   return canvas;
 }
-
 function buildResistanceCardCanvas(bgImg) {
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
   canvas.height = 1920;
   const ctx = canvas.getContext('2d');
-  drawCardFrame(ctx, bgImg, ['#1e2629', '#38464d', '#14191c'], 'rgba(144, 205, 244, 0.55)');
+  const colors = new Array('#1e2629', '#38464d', '#14191c');
+  drawCardFrame(ctx, bgImg, colors, 'rgba(144, 205, 244, 0.55)');
   const dateStr = new Date().toLocaleDateString('ru-RU');
   ctx.fillStyle = 'rgba(144, 205, 244, 0.16)';
   ctx.fillRect(110, 102, 860, 44);
@@ -3047,29 +3060,38 @@ function buildCardPlainText(cardMode) {
   const dateStr = new Date().toLocaleDateString('ru-RU');
   if (cardMode === 'resistance') {
     const skipped = getSkippedJournalItems();
-    const lines = [
+    const lines = new Array(
       'КАРТА МОЕГО СОПРОТИВЛЕНИЯ • ' + dateStr,
       'Темы, которые психика пока оставила за закрытой дверью:'
-    ];
+    );
     skipped.forEach(function(item, idx) {
       lines.push((idx + 1) + '. ' + item.title + ': «' + item.prompt + '»');
     });
     return lines.join('\n');
   }
-  const lines = [
+  const lines = new Array(
     'ПУТЕВОЙ ЛИСТ МАРШРУТА «СКВОЗЬ ТУМАН» • ' + dateStr,
     'Символ пути: ' + (gameState.artifact || 'артефакт памяти'),
     'Личный Ресурс: 100% • Зажим: 0%'
-  ];
-  (gameState.journal || []).forEach(function(entry, idx) {
+  );
+  (gameState.journal || new Array()).forEach(function(entry, idx) {
     lines.push((idx + 1) + '. ' + entry.question + ': ' + entry.answer);
   });
   return lines.join('\n');
 }
 
-function shareOrDownloadCanvas(canvas, customFileName) {
+function downloadCardCanvas(canvas, customFileName) {
   const fileName = customFileName || 'skvoz_tuman_karta.png';
-  const fallbackSave = function(blob) {
+  if (typeof canvas.toBlob !== 'function') {
+    showComingSoonToast('Нажми «📸 Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
+    return;
+  }
+
+  canvas.toBlob(function(blob) {
+    if (!blob) {
+      showComingSoonToast('Нажми «📸 Скрыть кнопки (для скриншота)» 💛');
+      return;
+    }
     try {
       const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -3086,38 +3108,8 @@ function shareOrDownloadCanvas(canvas, customFileName) {
     } catch (e) {
       showComingSoonToast('Нажми «📸 Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
     }
-  };
-
-  if (typeof canvas.toBlob !== 'function') {
-    showComingSoonToast('Нажми «📸 Скрыть кнопки (для скриншота)» и сделай снимок экрана 💛');
-    return;
-  }
-
-  canvas.toBlob(function(blob) {
-    if (!blob) {
-      showComingSoonToast('Нажми «📸 Скрыть кнопки (для скриншота)» 💛');
-      return;
-    }
-    try {
-      if (typeof File === 'function' && navigator.share && navigator.canShare) {
-        const file = new File([blob], fileName, { type: 'image/png' });
-        if (navigator.canShare({ files: [file] })) {
-          navigator.share({
-            files: [file],
-            title: 'Сквозь туман. Путевой лист'
-          }).catch(function(err) {
-            if (!err || err.name !== 'AbortError') {
-              fallbackSave(blob);
-            }
-          });
-          return;
-        }
-      }
-    } catch (e) {}
-    fallbackSave(blob);
   }, 'image/png');
 }
-
 function openCardModal(mode) {
   const cardMode = mode || 'personal';
   const existing = document.getElementById('journal-modal');
@@ -3157,7 +3149,7 @@ function openCardModal(mode) {
   }
   const hintText = document.createElement('div');
   hintText.style.cssText = 'font-size:12.5px;color:#fde68a;margin-top:10px;text-align:center;opacity:0.95;max-width:420px;line-height:1.45;';
-  hintText.textContent = 'Нажми «📸 Скрыть кнопки (для скриншота)», чтобы развернуть карточку во весь экран и сохранить снимок в Галерею 💛';
+  hintText.textContent = 'Это твоя личная карта. Нажми «📸 Скрыть кнопки (для скриншота)», чтобы развернуть её во весь экран и сохранить снимок в Галерею 💛';
   const btnRow = document.createElement('div');
   btnRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;width:100%;max-width:440px;';
   const screenshotModeBtn = document.createElement('button');
@@ -3202,9 +3194,9 @@ function openCardModal(mode) {
   dlBtn.type = 'button';
   dlBtn.className = 'btn next-step-btn';
   dlBtn.style.cssText = 'text-align:center;flex:1 1 58%;';
-  dlBtn.textContent = '📤 Поделиться / Сохранить';
+  dlBtn.textContent = '📥 Скачать карточку';
   dlBtn.onclick = function() {
-    shareOrDownloadCanvas(activeCanvas, fileName);
+    downloadCardCanvas(activeCanvas, fileName);
   };
   btnRow.appendChild(screenshotModeBtn);
   btnRow.appendChild(backBtn);
@@ -3232,7 +3224,6 @@ function openCardModal(mode) {
   overlay.appendChild(btnRow);
   document.body.appendChild(overlay);
 }
-
 function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxY) {
   const paragraphs = String(text || '').split('\n');
   for (let p = 0; p < paragraphs.length; p++) {
@@ -3322,14 +3313,13 @@ function resetFullGame() {
   pendingBgTrack = '';
   stopHazard();
   stopRainLoop();
-  gameState = Object.assign({}, DEFAULT_STATE, { journal: [] });
+  gameState = Object.assign({}, DEFAULT_STATE, { journal: new Array() });
   saveState();
   goToScene('disclaimer');
 }
 
 document.addEventListener('DOMContentLoaded', function() {
   initTelegramApp();
-  const preloaderFallback = setTimeout(hidePreloader, 900);
   const restartBtn = document.getElementById('restart-btn');
   if (restartBtn) {
     restartBtn.addEventListener('click', function() {
@@ -3381,7 +3371,8 @@ document.addEventListener('DOMContentLoaded', function() {
           bgVolFadeTimer = null;
         }
         clearBgLoopWatchers();
-        ['bg-audio-a', 'bg-audio-b'].forEach(function(id) {
+        const audioSlots = new Array('bg-audio-a', 'bg-audio-b');
+        audioSlots.forEach(function(id) {
           const el = document.getElementById(id);
           if (el) el.pause();
         });
@@ -3393,15 +3384,10 @@ document.addEventListener('DOMContentLoaded', function() {
       }
     });
   }
-  const onFirstSceneReady = function() {
-    clearTimeout(preloaderFallback);
-    safeTimeout(hidePreloader, 150);
-  };
   if (typeof STORY_SCENES !== 'undefined' && gameState.currentScene && Object.prototype.hasOwnProperty.call(STORY_SCENES, gameState.currentScene)) {
-    goToScene(gameState.currentScene, onFirstSceneReady);
+    goToScene(gameState.currentScene);
   } else if (typeof STORY_SCENES !== 'undefined') {
-    goToScene('disclaimer', onFirstSceneReady);
-  } else {
-    onFirstSceneReady();
+    goToScene('disclaimer');
   }
 });
+
