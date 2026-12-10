@@ -1460,10 +1460,7 @@ function goToScene(sceneId, onSceneReady) {
   fadeOutOneShotSfx(300);
   restoreSceneVisualState(sceneId);
   const browserHelpEl = document.getElementById('browser-help');
-  if (browserHelpEl) {
-    browserHelpEl.open = false;
-    browserHelpEl.style.display = (sceneId === 'disclaimer') ? 'block' : 'none';
-  }
+  if (browserHelpEl) browserHelpEl.open = false;
 
   gameState.currentScene = sceneId;
 
