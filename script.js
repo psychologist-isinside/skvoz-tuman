@@ -7,7 +7,7 @@ let activeIntervals = [];
 let activeRafs = [];
 let audioCtx = null;
 let currentBgTrack = '';
-let currentTrackTargetVol = 0.34;
+let currentTrackTargetVol = 0.65;
 let activeAudioSlot = 'a';
 let crossfadeTimer = null;
 let bgVolFadeTimer = null;
@@ -299,7 +299,7 @@ function fadeOutAllBgMusic(durationMs) {
 
 function playBgMusic(src, customDurationMs, forceRestartLoop, customVolume) {
   if (!src) return;
-  const nextTargetVol = (typeof customVolume === 'number') ? customVolume : 0.34;
+  const nextTargetVol = (typeof customVolume === 'number') ? Math.max(customVolume, 0.55) : 0.65;
   const currentEl = getActiveBgAudio();
   if (!forceRestartLoop && currentBgTrack === src && currentEl && !currentEl.paused) {
     if (Math.abs(currentTrackTargetVol - nextTargetVol) > 0.01) {
@@ -386,7 +386,6 @@ function playBgMusic(src, customDurationMs, forceRestartLoop, customVolume) {
     }
   }, stepMs);
 }
-
 function duckBgMusic(isDucked) {
   const bg = getActiveBgAudio();
   if (!bg || !soundEnabled || isGamePaused || crossfadeTimer) return;
@@ -404,7 +403,7 @@ function startLoopSfx(src) {
     activeLoopSfx = audio;
     audio.play().catch(function() {});
 
-    const targetVol = src.toLowerCase().includes('chirik') ? 0.26 : 0.28;
+    const targetVol = src.toLowerCase().includes('chirik') ? 0.55 : 0.65;
     let step = 0;
     const steps = 18;
     if (loopSfxFadeTimer) clearInterval(loopSfxFadeTimer);
@@ -503,7 +502,7 @@ function startHoldAudio(src) {
   try {
     const audio = getCachedOrNewAudio(src);
     audio.loop = true;
-    audio.volume = 0.42;
+    audio.volume = 0.75;
     activeHoldAudio = audio;
     audio.play().catch(function() {});
   } catch (e) {}
@@ -594,7 +593,7 @@ function playSfx(pathOrArray, onCompleteCallback, onDurationKnown) {
       sfxAudio.preload = 'none';
       sfxAudio.src = pathOrArray;
       sfxAudio.loop = false;
-      sfxAudio.volume = isFullLevelSfx ? 0.85 : (isSharpMechanicSfx ? 0.42 : 0.55);
+      sfxAudio.volume = isFullLevelSfx ? 1.0 : (isSharpMechanicSfx ? 0.72 : 0.85);
       activeOneShotSfx = sfxAudio;
 
       let durationReported = false;
@@ -657,7 +656,7 @@ function playRoofRainDrop() {
   filter.frequency.value = 420 + Math.random() * 260;
   filter.Q.value = 3.2;
   const gain = audioCtx.createGain();
-  gain.gain.setValueAtTime(0.18 + Math.random() * 0.08, now);
+  gain.gain.setValueAtTime(0.24 + Math.random() * 0.08, now);
   gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
   src.connect(filter);
   filter.connect(gain);
@@ -670,7 +669,7 @@ function startRainLoop() {
   if (!soundEnabled || isGamePaused) return;
   initAudioContext();
   if (!audioCtx) return;
-  hazardVolume = 0.04;
+  hazardVolume = 0.06;
   const now = audioCtx.currentTime;
   const bufferSize = audioCtx.sampleRate * 4;
   const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
@@ -695,7 +694,7 @@ function startRainLoop() {
   filter.frequency.value = 820;
   const gain = audioCtx.createGain();
   gain.gain.setValueAtTime(0.001, now);
-  gain.gain.linearRampToValueAtTime(0.24, now + 0.9);
+  gain.gain.linearRampToValueAtTime(0.32, now + 0.9);
   noise.connect(filter);
   filter.connect(gain);
   gain.connect(audioCtx.destination);
@@ -756,7 +755,7 @@ function playSynthEffect(type) {
     subOsc.type = 'sine';
     subOsc.frequency.setValueAtTime(92, now);
     subOsc.frequency.exponentialRampToValueAtTime(28, now + 0.34);
-    subGain.gain.setValueAtTime(0.55, now);
+    subGain.gain.setValueAtTime(0.65, now);
     subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
     subOsc.connect(subGain);
     subGain.connect(audioCtx.destination);
@@ -775,7 +774,7 @@ function playSynthEffect(type) {
     lp.frequency.setValueAtTime(220, now);
     lp.frequency.exponentialRampToValueAtTime(80, now + 0.25);
     const nGain = audioCtx.createGain();
-    nGain.gain.setValueAtTime(0.45, now);
+    nGain.gain.setValueAtTime(0.55, now);
     nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
     noiseSrc.connect(lp);
     lp.connect(nGain);
@@ -789,7 +788,7 @@ function playSynthEffect(type) {
     osc.type = 'sine';
     osc.frequency.setValueAtTime(528, now);
     osc.frequency.exponentialRampToValueAtTime(792, now + 0.45);
-    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.setValueAtTime(0.24, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
     osc.connect(gain);
     gain.connect(audioCtx.destination);
@@ -805,7 +804,7 @@ function playSynthEffect(type) {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, now + i * 0.14);
       gain.gain.setValueAtTime(0.001, now + i * 0.14);
-      gain.gain.linearRampToValueAtTime(0.16, now + i * 0.14 + 0.08);
+      gain.gain.linearRampToValueAtTime(0.24, now + i * 0.14 + 0.08);
       gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.9);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
@@ -827,7 +826,7 @@ function playSynthEffect(type) {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, now + i * 0.08);
       gain.gain.setValueAtTime(0.001, now + i * 0.08);
-      gain.gain.linearRampToValueAtTime(0.15, now + i * 0.08 + 0.14);
+      gain.gain.linearRampToValueAtTime(0.22, now + i * 0.08 + 0.14);
       gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 1.35);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
@@ -842,7 +841,7 @@ function playSynthEffect(type) {
     osc.type = 'sine';
     osc.frequency.setValueAtTime(220, now);
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.14, now + 0.3);
+    gain.gain.linearRampToValueAtTime(0.2, now + 0.3);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
     osc.connect(gain);
     gain.connect(audioCtx.destination);
@@ -855,7 +854,7 @@ function playSynthEffect(type) {
     const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * 0.24;
+      data[i] = (Math.random() * 2 - 1) * 0.28;
     }
     const noise = audioCtx.createBufferSource();
     noise.buffer = buffer;
@@ -867,7 +866,7 @@ function playSynthEffect(type) {
     filter.Q.value = 4.5;
     const gain = audioCtx.createGain();
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.22, now + 0.6);
+    gain.gain.linearRampToValueAtTime(0.28, now + 0.6);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 2.2);
     noise.connect(filter);
     filter.connect(gain);
@@ -883,7 +882,7 @@ function playSynthEffect(type) {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(980 + Math.random() * 260, now + offset);
       osc.frequency.exponentialRampToValueAtTime(1480, now + offset + 0.08);
-      gain.gain.setValueAtTime(0.16, now + offset);
+      gain.gain.setValueAtTime(0.22, now + offset);
       gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.14);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
@@ -892,6 +891,7 @@ function playSynthEffect(type) {
     });
   }
 }
+
 function clearAllTimers() {
   activeTimeouts.forEach(function(id) { clearTimeout(id); });
   activeTimeouts = new Array();
@@ -912,7 +912,7 @@ function safeTimeout(fn, delay) {
 
 function startHazard() {
   stopHazard();
-  hazardVolume = 0.24;
+  hazardVolume = 0.28;
   const hazardEl = document.getElementById('hazard');
   if (hazardEl) hazardEl.classList.add('hazard-active');
   let tick = true;
@@ -928,11 +928,10 @@ function stopHazard() {
     clearInterval(hazardInterval);
     hazardInterval = null;
   }
-  hazardVolume = 0.24;
+  hazardVolume = 0.28;
   const hazardEl = document.getElementById('hazard');
   if (hazardEl) hazardEl.classList.remove('hazard-active');
 }
-
 const JOURNAL_META = new Array(
   {
     id: 'note_1',
@@ -1501,7 +1500,6 @@ function goToScene(sceneId, onSceneReady) {
     onSceneReady();
   }
 }
-
 function createTextChunk(rawText, isAuthorBox, authorPromptText, hasSoundCheck) {
   const card = document.createElement('div');
   card.className = 'text-chunk';
@@ -1816,6 +1814,7 @@ function renderCurrentStep() {
     renderShareFooter(choicesContainer);
   }
 }
+
 function wrapParagraphs(htmlOrText) {
   if (!htmlOrText || typeof htmlOrText !== 'string') return '';
   const lt = String.fromCharCode(60);
@@ -2852,222 +2851,208 @@ function renderPractice(scene, container) {
     saveState();
     const phrases = new Array(
       'Я БЛАГОДАРЮ ЭТУ МАШИНУ И ЭТО ПРОШЛОЕ ЗА ВСЁ, ЧТО БЫЛО.',
-      'МНЕ ЖАЛЬ, ЧТО ВСЁ СЛОМАЛОСЬ, НО Я БОЛЬШЕ В ЭТОМ НЕ {{ВИНОВАТА|ВИНОВАТ}}.',
-      'Я БЕРУ СВОЙ ОПЫТ, ОСТАВЛЯЮ БОЛЬ И ВЫБИРАЮ ЖИТЬ.'
-    );
-    let phraseIdx = 0;
-
-    const renderCurrentManifestPhrase = function() {
-      container.innerHTML = '';
-      if (phraseIdx >= phrases.length) {
-        container.appendChild(buildProgressDotsRow(phrases.length, phrases.length));
-        const doorBtn = document.createElement('button');
-        doorBtn.type = 'button';
-        doorBtn.className = 'btn next-step-btn gold-lit';
-        doorBtn.textContent = 'Открыть дверь и шагнуть в новую жизнь';
-        doorBtn.onclick = function() {
-          if (isTransitionLocked) return;
-          goToScene('ch5_step_out');
-        };
-        container.appendChild(doorBtn);
-        return;
-      }
-
-      const card = document.createElement('div');
-      card.className = 'manifest-phrase-card';
-      card.setAttribute('role', 'button');
-      card.setAttribute('tabindex', '0');
-
-      card.appendChild(buildProgressDotsRow(phrases.length, phraseIdx));
-
-      const textEl = document.createElement('div');
-      textEl.className = 'manifest-phrase-text';
-      textEl.textContent = formatText(phrases[phraseIdx]);
-      card.appendChild(textEl);
-
-      const hintEl = document.createElement('div');
-      hintEl.className = 'manifest-tap-hint';
-      hintEl.style.display = 'none';
-      card.appendChild(hintEl);
-
-      let lit = false;
-      card.onclick = function() {
-        if (lit) return;
-        lit = true;
-        const stepNum = phraseIdx + 1;
-        card.classList.add('lit');
-        hintEl.textContent = '✓ Принято сердцем';
-        hintEl.style.display = 'block';
-        playSynthEffect('manifest_chord_' + stepNum);
-        triggerDawnWave(stepNum);
-
-        safeTimeout(function() {
-          phraseIdx++;
-          renderCurrentManifestPhrase();
-        }, 1250);
-      };
-
-      container.appendChild(card);
-    };
-
-    renderCurrentManifestPhrase();
-  }
+'МНЕ ЖАЛЬ, ЧТО ВСЁ СЛОМАЛОСЬ, НО Я БОЛЬШЕ В ЭТОМ НЕ {{ВИНОВАТА|ВИНОВАТ}}.',
+'Я БЕРУ СВОЙ ОПЫТ, ОСТАВЛЯЮ БОЛЬ И ВЫБИРАЮ ЖИТЬ.'
+);
+let phraseIdx = 0;
+const renderCurrentManifestPhrase = function() {
+container.innerHTML = '';
+if (phraseIdx >= phrases.length) {
+container.appendChild(buildProgressDotsRow(phrases.length, phrases.length));
+const doorBtn = document.createElement('button');
+doorBtn.type = 'button';
+doorBtn.className = 'btn next-step-btn gold-lit';
+doorBtn.textContent = 'Открыть дверь и шагнуть в новую жизнь';
+doorBtn.onclick = function() {
+if (isTransitionLocked) return;
+goToScene('ch5_step_out');
+};
+container.appendChild(doorBtn);
+return;
 }
-
+const card = document.createElement('div');
+card.className = 'manifest-phrase-card';
+card.setAttribute('role', 'button');
+card.setAttribute('tabindex', '0');
+card.appendChild(buildProgressDotsRow(phrases.length, phraseIdx));
+const textEl = document.createElement('div');
+textEl.className = 'manifest-phrase-text';
+textEl.textContent = formatText(phrases[phraseIdx]);
+card.appendChild(textEl);
+const hintEl = document.createElement('div');
+hintEl.className = 'manifest-tap-hint';
+hintEl.style.display = 'none';
+card.appendChild(hintEl);
+let lit = false;
+card.onclick = function() {
+if (lit) return;
+lit = true;
+const stepNum = phraseIdx + 1;
+card.classList.add('lit');
+hintEl.textContent = '✓ Принято сердцем';
+hintEl.style.display = 'block';
+playSynthEffect('manifest_chord_' + stepNum);
+triggerDawnWave(stepNum);
+safeTimeout(function() {
+phraseIdx++;
+renderCurrentManifestPhrase();
+}, 1250);
+};
+container.appendChild(card);
+};
+renderCurrentManifestPhrase();}
+}
 function truncateCardAnswer(str, maxChars) {
-  const clean = String(str || '').replace(/\s+/g, ' ').trim();
-  if (clean.length <= maxChars) return clean;
-  const cut = clean.slice(0, maxChars);
-  const lastSpace = cut.lastIndexOf(' ');
-  return (lastSpace > maxChars * 0.65 ? cut.slice(0, lastSpace) : cut) + '…';
+const clean = String(str || '').replace(/\s+/g, ' ').trim();
+if (clean.length <= maxChars) return clean;
+const cut = clean.slice(0, maxChars);
+const lastSpace = cut.lastIndexOf(' ');
+return (lastSpace > maxChars * 0.65 ? cut.slice(0, lastSpace) : cut) + '…';
 }
-
 function drawCardFrame(ctx, bgImg, fallbackColors, borderColor) {
-  if (bgImg && bgImg.naturalWidth > 0) {
-    const scale = Math.max(1080 / bgImg.naturalWidth, 1920 / bgImg.naturalHeight);
-    const w = bgImg.naturalWidth * scale;
-    const h = bgImg.naturalHeight * scale;
-    ctx.drawImage(bgImg, (1080 - w) / 2, (1920 - h) / 2, w, h);
-  } else {
-    const g = ctx.createLinearGradient(0, 0, 0, 1920);
-    g.addColorStop(0, fallbackColors[0]);
-    g.addColorStop(0.5, fallbackColors[1]);
-    g.addColorStop(1, fallbackColors[2]);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 1080, 1920);
-  }
-  ctx.fillStyle = 'rgba(18, 14, 10, 0.66)';
-  ctx.fillRect(60, 75, 960, 1770);
-  ctx.strokeStyle = borderColor || 'rgba(246, 194, 107, 0.65)';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(60, 75, 960, 1770);
+if (bgImg && bgImg.naturalWidth > 0) {
+const scale = Math.max(1080 / bgImg.naturalWidth, 1920 / bgImg.naturalHeight);
+const w = bgImg.naturalWidth * scale;
+const h = bgImg.naturalHeight * scale;
+ctx.drawImage(bgImg, (1080 - w) / 2, (1920 - h) / 2, w, h);
+} else {
+const g = ctx.createLinearGradient(0, 0, 0, 1920);
+g.addColorStop(0, fallbackColors [0]);
+g.addColorStop(0.5, fallbackColors [1]);
+g.addColorStop(1, fallbackColors [2]);
+ctx.fillStyle = g;
+ctx.fillRect(0, 0, 1080, 1920);
 }
-
+ctx.fillStyle = 'rgba(18, 14, 10, 0.66)';
+ctx.fillRect(60, 75, 960, 1770);
+ctx.strokeStyle = borderColor || 'rgba(246, 194, 107, 0.65)';
+ctx.lineWidth = 3;
+ctx.strokeRect(60, 75, 960, 1770);
+}
 function buildCleanJournalCanvas(bgImg) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1080;
-  canvas.height = 1920;
-  const ctx = canvas.getContext('2d');
-  const colors = new Array('#3b2d1f', '#8c5a2b', '#261b12');
-  drawCardFrame(ctx, bgImg, colors, 'rgba(246, 194, 107, 0.65)');
-  const dateStr = new Date().toLocaleDateString('ru-RU');
-  ctx.fillStyle = 'rgba(246, 194, 107, 0.16)';
-  ctx.fillRect(110, 102, 860, 44);
-  ctx.fillStyle = '#fde68a';
-  ctx.font = 'bold 21px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('ПРОЙДЕНО • РЕСУРС 100% • ' + dateStr, 540, 131, 820);
-  ctx.fillStyle = '#f6c26b';
-  ctx.font = 'bold 46px sans-serif';
-  ctx.fillText('ПУТЕВОЙ ЛИСТ МАРШРУТА', 540, 210, 860);
-  ctx.fillStyle = '#fde68a';
-  ctx.font = '26px sans-serif';
-  const safeSymbol = truncateCardAnswer(gameState.artifact || 'артефакт памяти', 46);
-  ctx.fillText('Символ пути: ' + safeSymbol, 540, 265, 860);
-  ctx.fillStyle = 'rgba(246, 194, 107, 0.14)';
-  ctx.fillRect(110, 300, 860, 114);
-  ctx.strokeStyle = 'rgba(246, 194, 107, 0.35)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(110, 300, 860, 114);
-  ctx.fillStyle = '#fef3c7';
-  ctx.font = 'bold 26px sans-serif';
-  ctx.fillText('Личный Ресурс: 100%   •   Зажим: 0%', 540, 348, 820);
-  ctx.fillStyle = '#fde68a';
-  ctx.font = '23px sans-serif';
-  const startGoal = truncateCardAnswer(gameState.goal ? gameState.goal : 'путь к новой жизни и мечтам', 48);
-  ctx.fillText('Точка старта: ' + startGoal, 540, 390, 820);
-  const entries = getOrderedJournalEntries().slice(0, 4).map(function(entry) {
-    return {
-      question: entry.question,
-      answer: truncateCardAnswer(entry.answer, 220)
-    };
-  });
-  const totalChars = entries.reduce(function(sum, e) {
-    return sum + e.question.length + e.answer.length;
-  }, 0);
-  let qFont = 26;
-  let aFont = 24;
-  let qLine = 34;
-  let aLine = 32;
-  let gapAfter = 28;
-  if (totalChars > 720) {
-    qFont = 21;
-    aFont = 19;
-    qLine = 27;
-    aLine = 25;
-    gapAfter = 18;
-  } else if (totalChars > 480) {
-    qFont = 23;
-    aFont = 21;
-    qLine = 30;
-    aLine = 28;
-    gapAfter = 22;
-  }
-  ctx.textAlign = 'left';
-  let y = 468;
-  const maxY = 1690;
-  const textMaxWidth = 840;
-  entries.forEach(function(entry, idx) {
-    if (y >= maxY) return;
-    ctx.fillStyle = '#f6c26b';
-    ctx.font = 'bold ' + qFont + 'px sans-serif';
-    y = wrapCanvasText(ctx, (idx + 1) + '. ' + entry.question + ':', 115, y, textMaxWidth, qLine, maxY);
-    y += 4;
-    ctx.fillStyle = '#fdf6e9';
-    ctx.font = aFont + 'px sans-serif';
-    y = wrapCanvasText(ctx, entry.answer, 115, y, textMaxWidth, aLine, maxY);
-    y += gapAfter;
-  });
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#fde68a';
-  ctx.font = 'bold 23px sans-serif';
-  ctx.fillText('Telegram автора: @psychologist_is_inside', 540, 1756, 860);
-  ctx.fillStyle = 'rgba(253, 246, 233, 0.8)';
-  ctx.font = '21px sans-serif';
-  ctx.fillText('СКВОЗЬ ТУМАН • ' + SITE_DISPLAY_HOST, 540, 1796, 860);
-  return canvas;
+const canvas = document.createElement('canvas');
+canvas.width = 1080;
+canvas.height = 1920;
+const ctx = canvas.getContext('2d');
+const colors = new Array('#3b2d1f', '#8c5a2b', '#261b12');
+drawCardFrame(ctx, bgImg, colors, 'rgba(246, 194, 107, 0.65)');
+const dateStr = new Date().toLocaleDateString('ru-RU');
+ctx.fillStyle = 'rgba(246, 194, 107, 0.16)';
+ctx.fillRect(110, 102, 860, 44);
+ctx.fillStyle = '#fde68a';
+ctx.font = 'bold 21px sans-serif';
+ctx.textAlign = 'center';
+ctx.fillText('ПРОЙДЕНО • РЕСУРС 100% • ' + dateStr, 540, 131, 820);
+ctx.fillStyle = '#f6c26b';
+ctx.font = 'bold 46px sans-serif';
+ctx.fillText('ПУТЕВОЙ ЛИСТ МАРШРУТА', 540, 210, 860);
+ctx.fillStyle = '#fde68a';
+ctx.font = '26px sans-serif';
+const safeSymbol = truncateCardAnswer(gameState.artifact || 'артефакт памяти', 46);
+ctx.fillText('Символ пути: ' + safeSymbol, 540, 265, 860);
+ctx.fillStyle = 'rgba(246, 194, 107, 0.14)';
+ctx.fillRect(110, 300, 860, 114);
+ctx.strokeStyle = 'rgba(246, 194, 107, 0.35)';
+ctx.lineWidth = 2;
+ctx.strokeRect(110, 300, 860, 114);
+ctx.fillStyle = '#fef3c7';
+ctx.font = 'bold 26px sans-serif';
+ctx.fillText('Личный Ресурс: 100%   •   Зажим: 0%', 540, 348, 820);
+ctx.fillStyle = '#fde68a';
+ctx.font = '23px sans-serif';
+const startGoal = truncateCardAnswer(gameState.goal ? gameState.goal : 'путь к новой жизни и мечтам', 48);
+ctx.fillText('Точка старта: ' + startGoal, 540, 390, 820);
+const entries = getOrderedJournalEntries().slice(0, 4).map(function(entry) {
+return {
+question: entry.question,
+answer: truncateCardAnswer(entry.answer, 220)
+};
+});
+const totalChars = entries.reduce(function(sum, e) {
+return sum + e.question.length + e.answer.length;
+}, 0);
+let qFont = 26;
+let aFont = 24;
+let qLine = 34;
+let aLine = 32;
+let gapAfter = 28;
+if (totalChars > 720) {
+qFont = 21;
+aFont = 19;
+qLine = 27;
+aLine = 25;
+gapAfter = 18;
+} else if (totalChars > 480) {
+qFont = 23;
+aFont = 21;
+qLine = 30;
+aLine = 28;
+gapAfter = 22;
 }
-
+ctx.textAlign = 'left';
+let y = 468;
+const maxY = 1690;
+const textMaxWidth = 840;
+entries.forEach(function(entry, idx) {
+if (y >= maxY) return;
+ctx.fillStyle = '#f6c26b';
+ctx.font = 'bold ' + qFont + 'px sans-serif';
+y = wrapCanvasText(ctx, (idx + 1) + '. ' + entry.question + ':', 115, y, textMaxWidth, qLine, maxY);
+y += 4;
+ctx.fillStyle = '#fdf6e9';
+ctx.font = aFont + 'px sans-serif';
+y = wrapCanvasText(ctx, entry.answer, 115, y, textMaxWidth, aLine, maxY);
+y += gapAfter;
+});
+ctx.textAlign = 'center';
+ctx.fillStyle = '#fde68a';
+ctx.font = 'bold 23px sans-serif';
+ctx.fillText('Telegram автора: @psychologist_is_inside', 540, 1756, 860);
+ctx.fillStyle = 'rgba(253, 246, 233, 0.8)';
+ctx.font = '21px sans-serif';
+ctx.fillText('СКВОЗЬ ТУМАН • ' + SITE_DISPLAY_HOST, 540, 1796, 860);
+return canvas;
+}
 function buildResistanceCardCanvas(bgImg) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1080;
-  canvas.height = 1920;
-  const ctx = canvas.getContext('2d');
-  const colors = new Array('#1e2629', '#38464d', '#14191c');
-  drawCardFrame(ctx, bgImg, colors, 'rgba(144, 205, 244, 0.55)');
-  const dateStr = new Date().toLocaleDateString('ru-RU');
-  ctx.fillStyle = 'rgba(144, 205, 244, 0.16)';
-  ctx.fillRect(110, 102, 860, 44);
-  ctx.fillStyle = '#bee3f8';
-  ctx.font = 'bold 21px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('БЕРЕЖНАЯ ЗАЩИТА ПСИХИКИ • ' + dateStr, 540, 131, 820);
-  ctx.fillStyle = '#90cdf4';
-  ctx.font = 'bold 44px sans-serif';
-  ctx.fillText('КАРТА МОЕГО СОПРОТИВЛЕНИЯ', 540, 210, 860);
-  ctx.fillStyle = '#e2e8f0';
-  ctx.font = '25px sans-serif';
-  ctx.fillText('Темы, которые психика пока оставила за закрытой дверью:', 540, 265, 860);
-  ctx.textAlign = 'left';
-  let y = 335;
-  const maxY = 1665;
-  const skipped = getSkippedJournalItems();
-  skipped.forEach(function(item, idx) {
-    if (y >= maxY) return;
-    ctx.fillStyle = '#90cdf4';
-    ctx.font = 'bold 27px sans-serif';
-    y = wrapCanvasText(ctx, (idx + 1) + '. ' + item.title, 115, y, 840, 36, maxY);
-    y += 6;
-    ctx.fillStyle = '#cbd5e0';
-    ctx.font = '24px sans-serif';
-    y = wrapCanvasText(ctx, 'Вопрос для возвращения: «' + item.prompt + '»', 115, y, 840, 34, maxY);
-    y += 30;
-  });
-  if (y < maxY - 120) {
-    y += 16;
-    ctx.fillStyle = 'rgba(144, 205, 244, 0.14)';
-    ctx.fillRect(110, y, 860, 175);
-    ctx.strokeStyle = 'rgba(144, 205, 244, 0.35)';
+const canvas = document.createElement('canvas');
+canvas.width = 1080;
+canvas.height = 1920;
+const ctx = canvas.getContext('2d');
+const colors = new Array('#1e2629', '#38464d', '#14191c');
+drawCardFrame(ctx, bgImg, colors, 'rgba(144, 205, 244, 0.55)');
+const dateStr = new Date().toLocaleDateString('ru-RU');
+ctx.fillStyle = 'rgba(144, 205, 244, 0.16)';
+ctx.fillRect(110, 102, 860, 44);
+ctx.fillStyle = '#bee3f8';
+ctx.font = 'bold 21px sans-serif';
+ctx.textAlign = 'center';
+ctx.fillText('БЕРЕЖНАЯ ЗАЩИТА ПСИХИКИ • ' + dateStr, 540, 131, 820);
+ctx.fillStyle = '#90cdf4';
+ctx.font = 'bold 44px sans-serif';
+ctx.fillText('КАРТА МОЕГО СОПРОТИВЛЕНИЯ', 540, 210, 860);
+ctx.fillStyle = '#e2e8f0';
+ctx.font = '25px sans-serif';
+ctx.fillText('Темы, которые психика пока оставила за закрытой дверью:', 540, 265, 860);
+ctx.textAlign = 'left';
+let y = 335;
+const maxY = 1665;
+const skipped = getSkippedJournalItems();
+skipped.forEach(function(item, idx) {
+if (y >= maxY) return;
+ctx.fillStyle = '#90cdf4';
+ctx.font = 'bold 27px sans-serif';
+y = wrapCanvasText(ctx, (idx + 1) + '. ' + item.title, 115, y, 840, 36, maxY);
+y += 6;
+ctx.fillStyle = '#cbd5e0';
+ctx.font = '24px sans-serif';
+y = wrapCanvasText(ctx, 'Вопрос для возвращения: «' + item.prompt + '»', 115, y, 840, 34, maxY);
+y += 30;
+});
+if (y < maxY - 120) {
+y += 16;
+ctx.fillStyle = 'rgba(144, 205, 244, 0.14)';
+ctx.fillRect(110, y, 860, 175);
+ctx.strokeStyle = 'rgba(144, 205, 244, 0.35)';
 ctx.lineWidth = 2;
 ctx.strokeRect(110, y, 860, 175);
 ctx.fillStyle = '#fefcbf';
