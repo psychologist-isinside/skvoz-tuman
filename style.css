@@ -1194,3 +1194,22 @@ body.light-mode .btn.btn-filling {
 border-color: rgba(246, 194, 107, 0.75);
 background-image: linear-gradient(90deg, rgba(246, 194, 107, 0.48) 0%, rgba(253, 230, 138, 0.34) 100%) !important;
 }
+.browser-help {
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 8px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.45);
+  font-size: 14px;
+}
+
+.browser-help summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.browser-help p {
+  margin: 8px 0 0;
+  line-height: 1.5;
+}

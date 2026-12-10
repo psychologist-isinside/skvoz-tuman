@@ -2927,8 +2927,8 @@ function buildCleanJournalCanvas(bgImg) {
   ctx.fillText('ПУТЕВОЙ ЛИСТ МАРШРУТА', 540, 210, 860);
   ctx.fillStyle = '#fde68a';
   ctx.font = '26px sans-serif';
-  const safeSymbol = truncateCardAnswer(gameState.artifact || 'артефакт памяти', 46);
-  ctx.fillText('Символ пути: ' + safeSymbol, 540, 265, 860);
+  const SafeSymbol = truncateCardAnswer(gameState.artifact || 'артефакт памяти', 46);
+  ctx.fillText('Символ пути: ' + SafeSymbol, 540, 265, 860);
   ctx.fillStyle = 'rgba(246, 194, 107, 0.14)';
   ctx.fillRect(110, 300, 860, 114);
   ctx.strokeStyle = 'rgba(246, 194, 107, 0.35)';
@@ -3127,7 +3127,7 @@ function openCardModal(mode) {
   let activeCanvas = renderByMode(null);
   previewImg.src = activeCanvas.toDataURL('image/png');
   const bgSrc = cardMode === 'resistance' ? 'img/obochina1.jpg' : 'img/horizon.jpg';
-  const fileName = cardMode === 'resistance' ? 'karta_soprotivleniya.png' : 'putevoy_list.png';
+  const fileName = cardMode === 'resistance' ? 'карта_сопротивления.png' : 'putevoy_list.png';
   const tryApplyPhotoBg = function(bgImg) {
     try {
       const photoCanvas = renderByMode(bgImg);
